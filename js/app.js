@@ -1032,9 +1032,8 @@
 
   window.addEventListener('hashchange', route);
 
-  if (API.isDemo()) {
-    const banner = document.getElementById('demoBanner');
-    if (banner) banner.hidden = false;
-  }
+  // 데모 배너는 HTML에서 처음부터 보이게 두고(레이아웃 이동 방지), 서버 연결 시에만 숨긴다
+  const banner = document.getElementById('demoBanner');
+  if (banner) banner.hidden = !API.isDemo();
   route();
 })();
