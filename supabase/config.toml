@@ -1,0 +1,9 @@
+# Supabase CLI 설정 (배포는 .github/workflows/deploy-backend.yml 이 한다)
+project_id = "tamro"
+
+# 학생은 계정 없이 토큰으로 인증하므로, 플랫폼 JWT 검사는 끄고 함수 안에서 토큰을 확인한다
+[functions.ai-chat]
+verify_jwt = false
+
+[functions.ai-report]
+verify_jwt = false
