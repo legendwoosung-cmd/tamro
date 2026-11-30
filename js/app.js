@@ -71,9 +71,33 @@
     }
   }
 
+  /* 역할 표시: 빈 원 = AI와 함께하는 단계, 찬 원 = 직접 탐구 단계.
+     데이터에 없는 수준은 역할을 추측하지 않고 점선 원(미지정)으로 둔다. */
+  function roleOf(level) {
+    return LEVELS[level] ? LEVELS[level].role : 'none';
+  }
+
+  function glyph(level, size) {
+    const s = size || 12, c = s / 2;
+    const role = roleOf(level);
+    const shape = role === 'direct'
+      ? `<circle cx="${c}" cy="${c}" r="${c - 1}" class="g-fill"/>`
+      : `<circle cx="${c}" cy="${c}" r="${c - 1.5}" class="${role === 'ai' ? 'g-hollow' : 'g-none'}"/>`;
+    return `<svg class="glyph" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" focusable="false">${shape}</svg>`;
+  }
+
+  const CHECK = '<svg class="ico-check" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6.4l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function levelBadge(level, small) {
-    const L = LEVELS[level] || LEVELS.free;
-    return '<span class="badge lv-' + level + (small ? ' sm' : '') + '">' + esc(small ? L.tag : L.label) + '</span>';
+    const L = LEVELS[level];
+    if (!L) return '<span class="role role-none' + (small ? ' sm' : '') + '">' + glyph(level, small ? 10 : 12) + 'AI 수준 미지정</span>';
+    return '<span class="role role-' + L.role + (small ? ' sm' : '') + '">' + glyph(level, small ? 10 : 12) + esc(L.label) + '</span>';
+  }
+
+  function levelCounts(steps) {
+    const c = countLevels(steps);
+    return '<span class="lv-counts">' + ['free', 'assist', 'direct'].map(k =>
+      '<span class="lv-count">' + glyph(k, 11) + esc(LEVELS[k].label) + ' ' + c[k] + '</span>').join('') + '</span>';
   }
 
   function fmtDate(ms) {
@@ -87,12 +111,24 @@
   }
 
   function setNav(active) {
-    $$('.nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === active));
+    $$('.nav a').forEach(a => {
+      const on = a.dataset.nav === active;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
   }
 
+  // 화면을 바꿀 때 정리할 일(관찰자 해제 등)
+  let cleanups = [];
+
   function render(html) {
+    cleanups.forEach(fn => { try { fn(); } catch (e) { /* 무시 */ } });
+    cleanups = [];
+    const hadFocusInside = app.contains(document.activeElement) || document.activeElement === document.body;
     app.innerHTML = html;
     window.scrollTo(0, 0);
+    // 눌렀던 링크·버튼이 사라져 포커스가 길을 잃지 않도록 본문 시작으로 옮긴다
+    if (hadFocusInside) app.focus({ preventScroll: true });
   }
 
   function errorView(msg, backHash, backLabel) {
@@ -205,17 +241,12 @@
           ${list.length ? `
             <div class="list">
               ${list.map(a => {
-                const counts = countLevels(a.steps);
                 return `
                 <a class="card row-card" href="#/teacher/a/${esc(a.id)}">
                   <div class="row-main">
                     <h3>${esc(a.title)}</h3>
                     <p class="muted">${esc(a.subject || '과목 미정')} · 단계 ${a.steps.length}개 · ${fmtDate(a.createdAt)} 만듦</p>
-                    <div class="mini-levels">
-                      <span class="dot lv-free"></span>자유 ${counts.free}
-                      <span class="dot lv-assist"></span>보조 ${counts.assist}
-                      <span class="dot lv-direct"></span>직접 ${counts.direct}
-                    </div>
+                    ${levelCounts(a.steps)}
                   </div>
                   <div class="row-side">
                     <span class="muted small">입장 코드</span>
@@ -264,10 +295,11 @@
             <h2 class="card-title">1. 템플릿 고르기</h2>
             <div class="templates">
               ${TEMPLATES.map(t => `
-                <button class="tpl" data-tpl="${t.id}">
+                <button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="false">
                   <b>${esc(t.name)}</b>
                   <span>${esc(t.desc)}</span>
                   <span class="muted small">${t.steps.length}단계</span>
+                  <span class="tpl-check small">${CHECK}선택됨</span>
                 </button>`).join('')}
             </div>
           </div>`}
@@ -293,11 +325,12 @@
           <div class="card">
             <div class="card-title-row">
               <h2 class="card-title">${existing ? '2' : '3'}. 단계와 AI 수준</h2>
-              <div id="levelSummary" class="mini-levels"></div>
+              <div id="levelSummary"></div>
             </div>
-            <p class="muted">기본 원칙: 면접에서 "왜?"라고 물을 만한 결정은 <b>직접</b> 단계로 두세요.</p>
+            <p class="muted">기본 원칙: 면접에서 "왜?"라고 물을 만한 결정은 <b>직접 탐구</b> 단계로 두세요.
+            빈 원은 AI와 함께하는 단계, 찬 원은 학생이 직접 탐구하는 단계예요.</p>
             <div id="steps"></div>
-            <button class="btn ghost" id="addStep">+ 단계 추가</button>
+            <button type="button" class="btn ghost" id="addStep">+ 단계 추가</button>
           </div>
 
           <div class="sticky-actions">
@@ -319,19 +352,19 @@
           box.innerHTML = '<p class="muted empty-steps">위에서 템플릿을 고르거나 단계를 추가해 주세요.</p>';
         } else {
           box.innerHTML = state.steps.map((s, i) => `
-            <div class="step-edit lv-border-${s.aiLevel}" data-i="${i}">
+            <div class="step-edit" data-i="${i}">
               <div class="step-edit-head">
-                <span class="step-no">${i + 1}</span>
+                <span class="step-no role-${roleOf(s.aiLevel)}" aria-hidden="true">${i + 1}</span>
                 <input class="s-title" type="text" maxlength="40" placeholder="단계 이름" value="${esc(s.title)}" aria-label="${i + 1}단계 이름">
                 <div class="step-tools">
-                  <button class="icon-btn" data-act="up" ${i === 0 ? 'disabled' : ''} aria-label="위로">↑</button>
-                  <button class="icon-btn" data-act="down" ${i === state.steps.length - 1 ? 'disabled' : ''} aria-label="아래로">↓</button>
-                  <button class="icon-btn danger" data-act="del" aria-label="삭제">✕</button>
+                  <button type="button" class="icon-btn" data-act="up" ${i === 0 ? 'disabled' : ''} aria-label="${i + 1}단계를 위로">↑</button>
+                  <button type="button" class="icon-btn" data-act="down" ${i === state.steps.length - 1 ? 'disabled' : ''} aria-label="${i + 1}단계를 아래로">↓</button>
+                  <button type="button" class="icon-btn danger" data-act="del" aria-label="${i + 1}단계 삭제">✕</button>
                 </div>
               </div>
-              <div class="seg" role="radiogroup" aria-label="AI 수준">
+              <div class="level-choice" role="group" aria-label="${i + 1}단계 AI 수준">
                 ${['free', 'assist', 'direct'].map(k => `
-                  <button class="seg-btn lv-${k} ${s.aiLevel === k ? 'on' : ''}" data-level="${k}" role="radio" aria-checked="${s.aiLevel === k}">${esc(LEVELS[k].label)}</button>`).join('')}
+                  <button type="button" class="choice" data-level="${k}" aria-pressed="${s.aiLevel === k}">${glyph(k, 14)}<span>${esc(LEVELS[k].label)}</span>${s.aiLevel === k ? CHECK : ''}</button>`).join('')}
               </div>
               <label class="field">학생이 할 일
                 <textarea class="s-task" rows="2" placeholder="이 단계에서 학생이 할 일을 적어 주세요">${esc(s.task)}</textarea>
@@ -341,11 +374,14 @@
               </label>
             </div>`).join('');
         }
-        const c = countLevels(state.steps);
-        $('#levelSummary').innerHTML =
-          '<span class="dot lv-free"></span>자유 ' + c.free +
-          ' <span class="dot lv-assist"></span>보조 ' + c.assist +
-          ' <span class="dot lv-direct"></span>직접 ' + c.direct;
+        $('#levelSummary').innerHTML = levelCounts(state.steps);
+      }
+
+      // 다시 그린 뒤에도 키보드 포커스가 같은 자리에 남도록
+      function refocus(sel) {
+        const el = $(sel);
+        if (el && !el.disabled) el.focus();
+        return !!(el && !el.disabled);
       }
 
       $('#steps').addEventListener('input', e => {
@@ -362,14 +398,27 @@
         if (!wrap) return;
         const i = +wrap.dataset.i;
         const lv = e.target.closest('[data-level]');
-        if (lv) { state.steps[i].aiLevel = lv.dataset.level; drawSteps(); return; }
+        if (lv) {
+          state.steps[i].aiLevel = lv.dataset.level;
+          drawSteps();
+          refocus('.step-edit[data-i="' + i + '"] [data-level="' + lv.dataset.level + '"]');
+          return;
+        }
         const act = e.target.closest('[data-act]');
         if (!act) return;
         const a = act.dataset.act;
-        if (a === 'up' && i > 0) [state.steps[i - 1], state.steps[i]] = [state.steps[i], state.steps[i - 1]];
-        if (a === 'down' && i < state.steps.length - 1) [state.steps[i + 1], state.steps[i]] = [state.steps[i], state.steps[i + 1]];
+        let to = i;
+        if (a === 'up' && i > 0) { [state.steps[i - 1], state.steps[i]] = [state.steps[i], state.steps[i - 1]]; to = i - 1; }
+        if (a === 'down' && i < state.steps.length - 1) { [state.steps[i + 1], state.steps[i]] = [state.steps[i], state.steps[i + 1]]; to = i + 1; }
         if (a === 'del') state.steps.splice(i, 1);
         drawSteps();
+        if (a === 'del') {
+          refocus('.step-edit[data-i="' + Math.min(i, state.steps.length - 1) + '"] .s-title') || refocus('#addStep');
+        } else {
+          refocus('.step-edit[data-i="' + to + '"] [data-act="' + a + '"]') ||
+            refocus('.step-edit[data-i="' + to + '"] [data-act="' + (a === 'up' ? 'down' : 'up') + '"]') ||
+            refocus('.step-edit[data-i="' + to + '"] .s-title');
+        }
       });
 
       $('#addStep').addEventListener('click', () => {
@@ -385,7 +434,7 @@
             !confirm('지금 단계를 템플릿 "' + t.name + '"으로 바꿀까요? 작성한 단계 내용은 사라져요.')) return;
         state.template = t.id;
         state.steps = JSON.parse(JSON.stringify(t.steps));
-        $$('.tpl').forEach(b => b.classList.toggle('on', b === btn));
+        $$('.tpl').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
         drawSteps();
       }));
 
@@ -469,12 +518,12 @@
                     Object.values(s.steps).forEach(r => { ai += (r.aiLog || []).filter(m => m.role === 'user').length; });
                     return `
                     <tr>
-                      <td><b>${esc(s.student)}</b></td>
-                      <td>${done}/${a.steps.length}</td>
-                      <td>${dDone}/${directIds.length}</td>
-                      <td>${ai}회</td>
-                      <td>${s.submittedAt ? '<span class="pill ok">제출</span>' : '<span class="pill">진행 중</span>'}</td>
-                      <td><button class="link-btn" data-detail="${i}">기록 보기</button></td>
+                      <td data-label="학생"><b>${esc(s.student)}</b></td>
+                      <td data-label="진행">${done}/${a.steps.length}</td>
+                      <td data-label="직접 단계">${dDone}/${directIds.length}</td>
+                      <td data-label="AI 대화">${ai}회</td>
+                      <td data-label="상태">${s.submittedAt ? '<span class="pill ok">' + CHECK + '제출</span>' : '<span class="pill">진행 중</span>'}</td>
+                      <td><button type="button" class="link-btn" data-detail="${i}" aria-expanded="false" aria-controls="detail-${i}">기록 보기</button></td>
                     </tr>
                     <tr class="detail-row" id="detail-${i}" hidden><td colspan="6">
                       ${a.steps.map((st, n) => {
@@ -482,7 +531,7 @@
                         const aiN = (r.aiLog || []).filter(m => m.role === 'user').length;
                         return `
                         <div class="rec">
-                          <div class="rec-head">${n + 1}. ${esc(st.title)} ${levelBadge(st.aiLevel, true)} ${r.done ? '<span class="pill ok sm">완료</span>' : ''} ${aiN ? '<span class="muted small">AI 대화 ' + aiN + '회</span>' : ''}</div>
+                          <div class="rec-head">${n + 1}. ${esc(st.title)} ${levelBadge(st.aiLevel, true)} ${r.done ? '<span class="pill ok sm">' + CHECK + '완료</span>' : '<span class="pill sm">미완료</span>'} ${aiN ? '<span class="muted small">AI 대화 ' + aiN + '회</span>' : ''}</div>
                           ${r.content ? `<div class="rec-body">${nl2br(r.content)}</div>` : '<div class="muted small">기록 없음</div>'}
                           ${r.source ? `<div class="rec-meta"><b>출처</b> ${nl2br(r.source)}</div>` : ''}
                           ${r.reflection ? `<div class="rec-meta why"><b>판단 이유</b> ${nl2br(r.reflection)}</div>` : ''}
@@ -506,6 +555,7 @@
         const row = $('#detail-' + b.dataset.detail);
         row.hidden = !row.hidden;
         b.textContent = row.hidden ? '기록 보기' : '접기';
+        b.setAttribute('aria-expanded', String(!row.hidden));
       }));
     }).catch(err => errorView(err.message, '#/teacher', '내 수행 목록으로'));
   }
