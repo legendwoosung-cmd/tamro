@@ -1,0 +1,885 @@
+/*
+ * 탐로 화면 (app.js)
+ * 해시 주소(#/...)로 화면을 바꾸는 단일 페이지 앱.
+ *   #/                 소개
+ *   #/teacher          교사: 내 수행 목록
+ *   #/teacher/new      교사: 새 수행 양식 만들기
+ *   #/teacher/edit/ID  교사: 양식 수정
+ *   #/teacher/a/ID     교사: 수행 상세(입장 코드, 학생 기록)
+ *   #/join?code=XXXX   학생: 입장
+ *   #/s/ID             학생: 탐구 내비게이션
+ *   #/s/ID/report      학생: 면접 대비 리포트
+ * 데이터는 전부 TamroAPI(api.js)를 통해서만 읽고 쓴다.
+ */
+(function () {
+  const API = window.TamroAPI;
+  const { LEVELS, TEMPLATES } = window.TamroData;
+  const app = document.getElementById('app');
+
+  /* ---------------- 공통 도구 ---------------- */
+
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  const nl2br = s => esc(s).replace(/\n/g, '<br>');
+
+  function go(hash) {
+    if (location.hash === hash) route();
+    else location.hash = hash;
+  }
+
+  function toast(msg) {
+    let t = $('#toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'toast';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => toast('복사했어요'));
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('복사했어요'); } catch (e) { toast('복사하지 못했어요. 직접 선택해 주세요.'); }
+    ta.remove();
+    return Promise.resolve();
+  }
+
+  function store(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      localStorage.setItem(key, value);
+    } catch (e) {
+      store._mem = store._mem || {};
+      if (value === undefined) return store._mem[key] || null;
+      store._mem[key] = value;
+    }
+  }
+
+  function levelBadge(level, small) {
+    const L = LEVELS[level] || LEVELS.free;
+    return '<span class="badge lv-' + level + (small ? ' sm' : '') + '">' + esc(small ? L.tag : L.label) + '</span>';
+  }
+
+  function fmtDate(ms) {
+    if (!ms) return '';
+    const d = new Date(ms);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  function joinLink(code) {
+    return location.href.split('#')[0] + '#/join?code=' + encodeURIComponent(code);
+  }
+
+  function setNav(active) {
+    $$('.nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === active));
+  }
+
+  function render(html) {
+    app.innerHTML = html;
+    window.scrollTo(0, 0);
+  }
+
+  function errorView(msg, backHash, backLabel) {
+    render('<section class="page narrow"><div class="card empty"><h2>앗, 문제가 생겼어요</h2><p>' + esc(msg) + '</p>' +
+      '<a class="btn" href="' + (backHash || '#/') + '">' + esc(backLabel || '처음으로') + '</a></div></section>');
+  }
+
+  /* ---------------- 소개 ---------------- */
+
+  function viewHome() {
+    setNav('home');
+    render(`
+      <section class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">수행평가 AI 활용 내비게이션</p>
+          <h1>AI는 어디까지,<br><span class="accent">나는 어디부터.</span></h1>
+          <p class="lead">선생님이 단계별로 AI 사용 범위를 정하면, 학생은 그 길을 따라 탐구하고
+          직접 한 부분을 기록해요. 기록은 그대로 <b>면접 대비 리포트</b>가 됩니다.</p>
+          <div class="cta">
+            <a class="btn primary lg" href="#/teacher/new">교사: 수행 양식 만들기</a>
+            <a class="btn lg" href="#/join">학생: 입장 코드로 시작</a>
+          </div>
+          <button class="link-btn" id="demoBtn">예시 수행으로 바로 체험해 보기 →</button>
+        </div>
+        <div class="hero-art" aria-hidden="true">${routeArt()}</div>
+      </section>
+
+      <section class="page">
+        <h2 class="section-title">이런 문제를 풀어요</h2>
+        <div class="grid3">
+          <div class="card feature">
+            <div class="num">01</div>
+            <h3>수행이 많을수록 AI에 맡겨요</h3>
+            <p>과목마다 수행이 쌓이면 결과물만 남고, 내가 무엇을 했는지는 남지 않아요.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">02</div>
+            <h3>면접에서 내 활동을 설명 못 해요</h3>
+            <p>생기부에 적힌 탐구인데 "왜 그렇게 했나요?"라는 질문에 답하지 못해요.</p>
+          </div>
+          <div class="card feature">
+            <div class="num">03</div>
+            <h3>선생님은 확인할 방법이 없어요</h3>
+            <p>AI를 어디에 얼마나 썼는지 프롬프트와 출처를 하나하나 확인하기 어려워요.</p>
+          </div>
+        </div>
+
+        <h2 class="section-title">탐로의 세 가지 AI 수준</h2>
+        <div class="grid3">
+          ${['free', 'assist', 'direct'].map(k => `
+            <div class="card level-card lv-${k}">
+              ${levelBadge(k)}
+              <h3>${esc(LEVELS[k].title)}</h3>
+              <p>${esc(LEVELS[k].desc)}</p>
+            </div>`).join('')}
+        </div>
+
+        <h2 class="section-title">이렇게 흘러가요</h2>
+        <ol class="flow">
+          <li><b>교사</b> 수행을 단계로 나누고 단계마다 AI 수준을 정해요</li>
+          <li><b>교사</b> 입장 코드를 학생들에게 공유해요</li>
+          <li><b>학생</b> 내비게이션을 따라 단계별로 탐구하고 기록해요</li>
+          <li><b>학생</b> 제출하면 면접 대비 리포트를 받아요</li>
+          <li><b>교사</b> 학생별 기록을 보고 채점과 세특 근거로 써요</li>
+        </ol>
+      </section>
+    `);
+    $('#demoBtn').addEventListener('click', startDemo);
+  }
+
+  function routeArt() {
+    return `
+      <svg viewBox="0 0 360 260" role="img">
+        <path d="M30 220 C 80 200, 100 190, 120 170 S 170 120, 200 115 L 260 115 C 290 115, 300 95, 310 70"
+              fill="none" stroke="#1E2A5A" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="34" cy="218" r="14" fill="#fff" stroke="#1E2A5A" stroke-width="8"/>
+        <circle cx="120" cy="170" r="14" fill="#fff" stroke="#1E2A5A" stroke-width="8"/>
+        <circle cx="200" cy="115" r="16" fill="#14B8A6"/>
+        <circle cx="262" cy="115" r="16" fill="#14B8A6"/>
+        <path d="M312 78 C 296 58 288 48 288 34 a24 24 0 0 1 48 0 c0 14 -8 24 -24 44z" fill="#14B8A6"/>
+        <circle cx="312" cy="34" r="9" fill="#fff"/>
+        <text x="34" y="252" text-anchor="middle" class="art-label">AI 자유</text>
+        <text x="120" y="204" text-anchor="middle" class="art-label">AI 보조</text>
+        <text x="231" y="152" text-anchor="middle" class="art-label">직접</text>
+        <text x="278" y="38" text-anchor="end" class="art-label strong">면접 리포트</text>
+      </svg>`;
+  }
+
+  function startDemo() {
+    API.seedDemo().then(a => {
+      store('tamro.student.' + a.id, '체험 학생');
+      go('#/s/' + a.id);
+    });
+  }
+
+  /* ---------------- 교사: 목록 ---------------- */
+
+  function viewTeacherHome() {
+    setNav('teacher');
+    API.listAssignments().then(list => {
+      render(`
+        <section class="page">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">교사</p>
+              <h1>내 수행평가</h1>
+            </div>
+            <a class="btn primary" href="#/teacher/new">+ 새 수행 만들기</a>
+          </div>
+          ${list.length ? `
+            <div class="list">
+              ${list.map(a => {
+                const counts = countLevels(a.steps);
+                return `
+                <a class="card row-card" href="#/teacher/a/${esc(a.id)}">
+                  <div class="row-main">
+                    <h3>${esc(a.title)}</h3>
+                    <p class="muted">${esc(a.subject || '과목 미정')} · 단계 ${a.steps.length}개 · ${fmtDate(a.createdAt)} 만듦</p>
+                    <div class="mini-levels">
+                      <span class="dot lv-free"></span>자유 ${counts.free}
+                      <span class="dot lv-assist"></span>보조 ${counts.assist}
+                      <span class="dot lv-direct"></span>직접 ${counts.direct}
+                    </div>
+                  </div>
+                  <div class="row-side">
+                    <span class="muted small">입장 코드</span>
+                    <span class="code">${esc(a.code)}</span>
+                  </div>
+                </a>`;
+              }).join('')}
+            </div>` : `
+            <div class="card empty">
+              <h2>아직 만든 수행이 없어요</h2>
+              <p>템플릿을 고르면 5분 안에 첫 수행 양식을 만들 수 있어요.</p>
+              <a class="btn primary" href="#/teacher/new">첫 수행 만들기</a>
+            </div>`}
+        </section>
+      `);
+    });
+  }
+
+  function countLevels(steps) {
+    const c = { free: 0, assist: 0, direct: 0 };
+    (steps || []).forEach(s => { c[s.aiLevel] = (c[s.aiLevel] || 0) + 1; });
+    return c;
+  }
+
+  /* ---------------- 교사: 양식 만들기/수정 ---------------- */
+
+  function viewBuilder(editId) {
+    setNav('teacher');
+    const start = editId ? API.getAssignment(editId) : Promise.resolve(null);
+    start.then(existing => {
+      const state = existing
+        ? JSON.parse(JSON.stringify(existing))
+        : { title: '', subject: '', description: '', dueDate: '', steps: [], template: null };
+
+      render(`
+        <section class="page">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">교사</p>
+              <h1>${existing ? '수행 양식 수정' : '새 수행 양식 만들기'}</h1>
+            </div>
+          </div>
+
+          ${existing ? '' : `
+          <div class="card">
+            <h2 class="card-title">1. 템플릿 고르기</h2>
+            <div class="templates">
+              ${TEMPLATES.map(t => `
+                <button class="tpl" data-tpl="${t.id}">
+                  <b>${esc(t.name)}</b>
+                  <span>${esc(t.desc)}</span>
+                  <span class="muted small">${t.steps.length}단계</span>
+                </button>`).join('')}
+            </div>
+          </div>`}
+
+          <div class="card">
+            <h2 class="card-title">${existing ? '1' : '2'}. 수행 정보</h2>
+            <div class="form-grid">
+              <label class="field span2">수행 제목
+                <input id="f-title" type="text" maxlength="60" placeholder="예: 물질과 에너지 탐구보고서" value="${esc(state.title)}">
+              </label>
+              <label class="field">과목
+                <input id="f-subject" type="text" maxlength="30" placeholder="예: 물질과 에너지" value="${esc(state.subject)}">
+              </label>
+              <label class="field">마감일 (선택)
+                <input id="f-due" type="date" value="${esc(state.dueDate)}">
+              </label>
+              <label class="field span2">학생에게 보여 줄 안내 (선택)
+                <textarea id="f-desc" rows="2" placeholder="수행의 목적과 평가 기준을 간단히 적어 주세요">${esc(state.description)}</textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">${existing ? '2' : '3'}. 단계와 AI 수준</h2>
+              <div id="levelSummary" class="mini-levels"></div>
+            </div>
+            <p class="muted">기본 원칙: 면접에서 "왜?"라고 물을 만한 결정은 <b>직접</b> 단계로 두세요.</p>
+            <div id="steps"></div>
+            <button class="btn ghost" id="addStep">+ 단계 추가</button>
+          </div>
+
+          <div class="sticky-actions">
+            <a class="btn" href="${existing ? '#/teacher/a/' + esc(existing.id) : '#/teacher'}">취소</a>
+            <button class="btn primary" id="saveBtn">${existing ? '수정 저장' : '저장하고 입장 코드 받기'}</button>
+          </div>
+        </section>
+      `);
+
+      const bindField = (sel, key) => $(sel).addEventListener('input', e => { state[key] = e.target.value; });
+      bindField('#f-title', 'title');
+      bindField('#f-subject', 'subject');
+      bindField('#f-due', 'dueDate');
+      bindField('#f-desc', 'description');
+
+      function drawSteps() {
+        const box = $('#steps');
+        if (!state.steps.length) {
+          box.innerHTML = '<p class="muted empty-steps">위에서 템플릿을 고르거나 단계를 추가해 주세요.</p>';
+        } else {
+          box.innerHTML = state.steps.map((s, i) => `
+            <div class="step-edit lv-border-${s.aiLevel}" data-i="${i}">
+              <div class="step-edit-head">
+                <span class="step-no">${i + 1}</span>
+                <input class="s-title" type="text" maxlength="40" placeholder="단계 이름" value="${esc(s.title)}" aria-label="${i + 1}단계 이름">
+                <div class="step-tools">
+                  <button class="icon-btn" data-act="up" ${i === 0 ? 'disabled' : ''} aria-label="위로">↑</button>
+                  <button class="icon-btn" data-act="down" ${i === state.steps.length - 1 ? 'disabled' : ''} aria-label="아래로">↓</button>
+                  <button class="icon-btn danger" data-act="del" aria-label="삭제">✕</button>
+                </div>
+              </div>
+              <div class="seg" role="radiogroup" aria-label="AI 수준">
+                ${['free', 'assist', 'direct'].map(k => `
+                  <button class="seg-btn lv-${k} ${s.aiLevel === k ? 'on' : ''}" data-level="${k}" role="radio" aria-checked="${s.aiLevel === k}">${esc(LEVELS[k].label)}</button>`).join('')}
+              </div>
+              <label class="field">학생이 할 일
+                <textarea class="s-task" rows="2" placeholder="이 단계에서 학생이 할 일을 적어 주세요">${esc(s.task)}</textarea>
+              </label>
+              <label class="field">기록 칸 제목
+                <input class="s-record" type="text" maxlength="40" placeholder="예: 탐구 질문과 가설" value="${esc(s.recordPrompt)}">
+              </label>
+            </div>`).join('');
+        }
+        const c = countLevels(state.steps);
+        $('#levelSummary').innerHTML =
+          '<span class="dot lv-free"></span>자유 ' + c.free +
+          ' <span class="dot lv-assist"></span>보조 ' + c.assist +
+          ' <span class="dot lv-direct"></span>직접 ' + c.direct;
+      }
+
+      $('#steps').addEventListener('input', e => {
+        const wrap = e.target.closest('.step-edit');
+        if (!wrap) return;
+        const s = state.steps[+wrap.dataset.i];
+        if (e.target.classList.contains('s-title')) s.title = e.target.value;
+        if (e.target.classList.contains('s-task')) s.task = e.target.value;
+        if (e.target.classList.contains('s-record')) s.recordPrompt = e.target.value;
+      });
+
+      $('#steps').addEventListener('click', e => {
+        const wrap = e.target.closest('.step-edit');
+        if (!wrap) return;
+        const i = +wrap.dataset.i;
+        const lv = e.target.closest('[data-level]');
+        if (lv) { state.steps[i].aiLevel = lv.dataset.level; drawSteps(); return; }
+        const act = e.target.closest('[data-act]');
+        if (!act) return;
+        const a = act.dataset.act;
+        if (a === 'up' && i > 0) [state.steps[i - 1], state.steps[i]] = [state.steps[i], state.steps[i - 1]];
+        if (a === 'down' && i < state.steps.length - 1) [state.steps[i + 1], state.steps[i]] = [state.steps[i], state.steps[i + 1]];
+        if (a === 'del') state.steps.splice(i, 1);
+        drawSteps();
+      });
+
+      $('#addStep').addEventListener('click', () => {
+        state.steps.push({ title: '', aiLevel: 'direct', task: '', recordPrompt: '' });
+        drawSteps();
+        const inputs = $$('.s-title');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      });
+
+      $$('.tpl').forEach(btn => btn.addEventListener('click', () => {
+        const t = TEMPLATES.find(x => x.id === btn.dataset.tpl);
+        if (state.steps.length && state.template !== t.id &&
+            !confirm('지금 단계를 템플릿 "' + t.name + '"으로 바꿀까요? 작성한 단계 내용은 사라져요.')) return;
+        state.template = t.id;
+        state.steps = JSON.parse(JSON.stringify(t.steps));
+        $$('.tpl').forEach(b => b.classList.toggle('on', b === btn));
+        drawSteps();
+      }));
+
+      $('#saveBtn').addEventListener('click', () => {
+        if (!state.title.trim()) { toast('수행 제목을 적어 주세요'); $('#f-title').focus(); return; }
+        if (!state.steps.length) { toast('단계를 하나 이상 만들어 주세요'); return; }
+        const blank = state.steps.findIndex(s => !s.title.trim());
+        if (blank >= 0) { toast((blank + 1) + '단계 이름을 적어 주세요'); $$('.s-title')[blank].focus(); return; }
+        const data = {
+          title: state.title.trim(),
+          subject: state.subject.trim(),
+          description: state.description.trim(),
+          dueDate: state.dueDate,
+          steps: state.steps.map(s => ({ id: s.id, title: s.title.trim(), aiLevel: s.aiLevel, task: (s.task || '').trim(), recordPrompt: (s.recordPrompt || '').trim() }))
+        };
+        const p = existing ? API.updateAssignment(existing.id, data) : API.createAssignment(data);
+        p.then(a => { toast('저장했어요'); go('#/teacher/a/' + a.id); })
+         .catch(err => toast(err.message));
+      });
+
+      drawSteps();
+    }).catch(err => errorView(err.message, '#/teacher', '내 수행 목록으로'));
+  }
+
+  /* ---------------- 교사: 수행 상세 ---------------- */
+
+  function viewAssignment(id) {
+    setNav('teacher');
+    Promise.all([API.getAssignment(id), API.listSubmissions(id)]).then(([a, subs]) => {
+      const directIds = a.steps.filter(s => s.aiLevel === 'direct').map(s => s.id);
+      const link = joinLink(a.code);
+      subs.sort((x, y) => (y.updatedAt || y.startedAt) - (x.updatedAt || x.startedAt));
+
+      render(`
+        <section class="page">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">${esc(a.subject || '수행평가')}</p>
+              <h1>${esc(a.title)}</h1>
+              ${a.dueDate ? `<p class="muted">마감 ${esc(a.dueDate)}</p>` : ''}
+            </div>
+            <div class="head-actions">
+              <a class="btn" href="#/teacher/edit/${esc(a.id)}">양식 수정</a>
+              <button class="btn ghost danger" id="delBtn">삭제</button>
+            </div>
+          </div>
+
+          <div class="grid-2-1">
+            <div class="card share">
+              <h2 class="card-title">학생 입장 코드</h2>
+              <div class="big-code">${esc(a.code)}</div>
+              <p class="muted small">학생은 탐로에서 "학생: 입장 코드로 시작"을 누르고 이 코드를 입력해요.</p>
+              <div class="share-row">
+                <input type="text" readonly value="${esc(link)}" aria-label="학생 입장 링크">
+                <button class="btn" id="copyLink">링크 복사</button>
+              </div>
+              <a class="link-btn" href="#/join?code=${esc(a.code)}">학생 화면 미리보기 →</a>
+            </div>
+            <div class="card">
+              <h2 class="card-title">단계 구성</h2>
+              <ol class="step-overview">
+                ${a.steps.map(s => `<li>${levelBadge(s.aiLevel, true)} ${esc(s.title)}</li>`).join('')}
+              </ol>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">학생 기록 <span class="muted">${subs.length}명</span></h2>
+              ${API.isDemo() ? '<span class="muted small">데모 모드에서는 이 브라우저에서 진행한 학생만 보여요</span>' : ''}
+            </div>
+            ${subs.length ? `
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead><tr><th>학생</th><th>진행</th><th>직접 단계</th><th>AI 대화</th><th>상태</th><th></th></tr></thead>
+                <tbody>
+                  ${subs.map((s, i) => {
+                    const done = a.steps.filter(st => s.steps[st.id] && s.steps[st.id].done).length;
+                    const dDone = directIds.filter(x => s.steps[x] && s.steps[x].done).length;
+                    let ai = 0;
+                    Object.values(s.steps).forEach(r => { ai += (r.aiLog || []).filter(m => m.role === 'user').length; });
+                    return `
+                    <tr>
+                      <td><b>${esc(s.student)}</b></td>
+                      <td>${done}/${a.steps.length}</td>
+                      <td>${dDone}/${directIds.length}</td>
+                      <td>${ai}회</td>
+                      <td>${s.submittedAt ? '<span class="pill ok">제출</span>' : '<span class="pill">진행 중</span>'}</td>
+                      <td><button class="link-btn" data-detail="${i}">기록 보기</button></td>
+                    </tr>
+                    <tr class="detail-row" id="detail-${i}" hidden><td colspan="6">
+                      ${a.steps.map((st, n) => {
+                        const r = s.steps[st.id] || {};
+                        const aiN = (r.aiLog || []).filter(m => m.role === 'user').length;
+                        return `
+                        <div class="rec">
+                          <div class="rec-head">${n + 1}. ${esc(st.title)} ${levelBadge(st.aiLevel, true)} ${r.done ? '<span class="pill ok sm">완료</span>' : ''} ${aiN ? '<span class="muted small">AI 대화 ' + aiN + '회</span>' : ''}</div>
+                          ${r.content ? `<div class="rec-body">${nl2br(r.content)}</div>` : '<div class="muted small">기록 없음</div>'}
+                          ${r.source ? `<div class="rec-meta"><b>출처</b> ${nl2br(r.source)}</div>` : ''}
+                          ${r.reflection ? `<div class="rec-meta why"><b>판단 이유</b> ${nl2br(r.reflection)}</div>` : ''}
+                        </div>`;
+                      }).join('')}
+                    </td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>` : '<p class="muted">아직 입장한 학생이 없어요. 입장 코드를 공유해 주세요.</p>'}
+          </div>
+        </section>
+      `);
+
+      $('#copyLink').addEventListener('click', () => copyText(link));
+      $('#delBtn').addEventListener('click', () => {
+        if (!confirm('"' + a.title + '" 수행과 학생 기록을 모두 삭제할까요? 되돌릴 수 없어요.')) return;
+        API.deleteAssignment(a.id).then(() => { toast('삭제했어요'); go('#/teacher'); });
+      });
+      $$('[data-detail]').forEach(b => b.addEventListener('click', () => {
+        const row = $('#detail-' + b.dataset.detail);
+        row.hidden = !row.hidden;
+        b.textContent = row.hidden ? '기록 보기' : '접기';
+      }));
+    }).catch(err => errorView(err.message, '#/teacher', '내 수행 목록으로'));
+  }
+
+  /* ---------------- 학생: 입장 ---------------- */
+
+  function viewJoin(query) {
+    setNav('student');
+    render(`
+      <section class="page narrow">
+        <div class="card join">
+          <p class="eyebrow">학생</p>
+          <h1>수행 입장하기</h1>
+          <p class="muted">선생님께 받은 6자리 입장 코드를 입력해 주세요.</p>
+          <form id="joinForm" class="stack">
+            <label class="field">입장 코드
+              <input id="j-code" type="text" maxlength="6" autocomplete="off" placeholder="예: K7M2QX" value="${esc(query.code || '')}" class="code-input">
+            </label>
+            <label class="field">이름 또는 반·번호
+              <input id="j-name" type="text" maxlength="20" placeholder="예: 2-6 13번" autocomplete="off">
+              <span class="hint">실명 대신 반·번호나 별명을 써도 돼요. 같은 이름으로 들어오면 이어서 할 수 있어요.</span>
+            </label>
+            <button class="btn primary lg" type="submit">시작하기</button>
+          </form>
+        </div>
+      </section>
+    `);
+    $(query.code ? '#j-name' : '#j-code').focus();
+    $('#joinForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const code = $('#j-code').value.trim();
+      const name = $('#j-name').value.trim();
+      if (code.length !== 6) { toast('입장 코드 6자리를 입력해 주세요'); return; }
+      if (!name) { toast('이름 또는 반·번호를 입력해 주세요'); return; }
+      API.getAssignmentByCode(code).then(a => {
+        store('tamro.student.' + a.id, name);
+        go('#/s/' + a.id);
+      }).catch(err => toast(err.message));
+    });
+  }
+
+  /* ---------------- 학생: 탐구 내비게이션 ---------------- */
+
+  function viewNavigator(id, query) {
+    setNav('student');
+    const student = store('tamro.student.' + id);
+    if (!student) {
+      API.getAssignment(id)
+        .then(a => go('#/join?code=' + a.code))
+        .catch(err => errorView(err.message));
+      return;
+    }
+
+    Promise.all([API.getAssignment(id), API.getSubmission(id, student)]).then(([a, sub]) => {
+      const steps = a.steps;
+      let cur = Math.min(Math.max(parseInt(query.step || '', 10) || firstOpen(), 1), steps.length) - 1;
+      let saveTimer = null;
+
+      function firstOpen() {
+        const i = steps.findIndex(s => !(sub.steps[s.id] && sub.steps[s.id].done));
+        return i < 0 ? steps.length : i + 1;
+      }
+      function rec(step) {
+        if (!sub.steps[step.id]) sub.steps[step.id] = { content: '', source: '', reflection: '', aiLog: [], done: false };
+        return sub.steps[step.id];
+      }
+      function doneCount() {
+        return steps.filter(s => sub.steps[s.id] && sub.steps[s.id].done).length;
+      }
+      function persist(showMsg) {
+        clearTimeout(saveTimer);
+        return API.saveSubmission(sub).then(() => {
+          const el = $('#saveState');
+          if (el) el.textContent = '저장됨 ' + new Date().toTimeString().slice(0, 5);
+          if (showMsg) toast('저장했어요');
+        });
+      }
+      function persistSoon() {
+        const el = $('#saveState');
+        if (el) el.textContent = '저장 중…';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => persist(false), 700);
+      }
+
+      render(`
+        <section class="nav-layout">
+          <aside class="sidebar">
+            <div class="side-head">
+              <p class="eyebrow">${esc(a.subject || '수행평가')}</p>
+              <h2>${esc(a.title)}</h2>
+              <p class="muted small">${esc(student)} 님</p>
+              <div class="progress"><div class="bar" id="progBar"></div></div>
+              <p class="muted small" id="progText"></p>
+            </div>
+            <ol class="step-list" id="stepList"></ol>
+            <a class="btn ghost full" href="#/s/${esc(a.id)}/report">면접 리포트 미리보기</a>
+          </aside>
+          <div class="workspace" id="workspace"></div>
+        </section>
+      `);
+
+      function drawList() {
+        $('#stepList').innerHTML = steps.map((s, i) => {
+          const r = sub.steps[s.id];
+          const done = r && r.done;
+          return `
+            <li>
+              <button class="step-item ${i === cur ? 'current' : ''} ${done ? 'done' : ''}" data-go="${i}">
+                <span class="step-dot lv-${s.aiLevel}">${done ? '✓' : i + 1}</span>
+                <span class="step-name">${esc(s.title)}</span>
+                ${levelBadge(s.aiLevel, true)}
+              </button>
+            </li>`;
+        }).join('');
+        const d = doneCount();
+        $('#progBar').style.width = Math.round(d / steps.length * 100) + '%';
+        $('#progText').textContent = steps.length + '단계 중 ' + d + '단계 완료';
+        $$('[data-go]').forEach(b => b.addEventListener('click', () => { cur = +b.dataset.go; drawAll(); }));
+      }
+
+      function drawWork() {
+        const s = steps[cur];
+        const r = rec(s);
+        const L = LEVELS[s.aiLevel];
+        const isLast = cur === steps.length - 1;
+        const allDone = doneCount() === steps.length;
+
+        $('#workspace').innerHTML = `
+          ${a.description && cur === 0 ? `<div class="card note"><b>선생님 안내</b><p>${nl2br(a.description)}</p></div>` : ''}
+          <div class="card step-card">
+            <div class="step-top">
+              <span class="muted small">${cur + 1} / ${steps.length}단계</span>
+              <span class="muted small" id="saveState">${sub.updatedAt ? '저장됨' : ''}</span>
+            </div>
+            <h1 class="step-title">${esc(s.title)}</h1>
+            <div class="level-banner lv-${s.aiLevel}">
+              ${levelBadge(s.aiLevel)}
+              <div><b>${esc(L.title)}</b><p>${esc(L.desc)}</p></div>
+            </div>
+            ${s.task ? `<div class="task"><b>할 일</b><p>${nl2br(s.task)}</p></div>` : ''}
+
+            <label class="field">${esc(s.recordPrompt || '내 작업')}
+              <textarea id="w-content" rows="7" placeholder="${s.aiLevel === 'direct' ? 'AI 없이 내 생각으로 적어 주세요' : '작업한 내용을 적어 주세요'}">${esc(r.content)}</textarea>
+            </label>
+            ${s.aiLevel === 'free' ? `
+            <label class="field"><span>출처 <span class="muted small">(링크, 책 제목, 사용한 AI 등)</span></span>
+              <textarea id="w-source" rows="2" placeholder="예: KCI 논문 ○○○(2024), 공공데이터포털 ○○ 자료">${esc(r.source)}</textarea>
+            </label>` : ''}
+            ${s.aiLevel === 'direct' ? `
+            <label class="field why-field"><span>왜 이렇게 판단했나요? <span class="req">필수</span></span>
+              <textarea id="w-reflect" rows="3" placeholder="다른 선택지도 있었을 텐데, 이렇게 정한 이유를 적어 주세요. 면접 리포트의 재료가 돼요.">${esc(r.reflection)}</textarea>
+              <span class="hint" id="reflectHint"></span>
+            </label>` : ''}
+
+            <div class="step-actions">
+              <button class="btn" id="prevBtn" ${cur === 0 ? 'disabled' : ''}>← 이전</button>
+              <div class="spacer"></div>
+              ${r.done ? '<span class="pill ok">완료한 단계</span>' : ''}
+              <button class="btn primary" id="doneBtn">${r.done ? (isLast ? '수정 저장' : '다음 단계 →') : (isLast ? '이 단계 완료' : '완료하고 다음 →')}</button>
+            </div>
+            ${allDone ? `
+            <div class="submit-box">
+              ${sub.submittedAt
+                ? `<p><b>제출 완료</b> · ${fmtDate(sub.submittedAt)}. 수정한 내용은 자동 저장돼요.</p><a class="btn primary" href="#/s/${esc(a.id)}/report">면접 리포트 보기</a>`
+                : `<p>모든 단계를 마쳤어요. 제출하면 면접 대비 리포트를 받을 수 있어요.</p><button class="btn primary lg" id="submitBtn">제출하고 면접 리포트 받기</button>`}
+            </div>` : ''}
+          </div>
+
+          <div class="card ai-panel ${s.aiLevel === 'direct' ? 'locked' : ''}">
+            ${s.aiLevel === 'direct' ? `
+              <h2 class="card-title">AI 도우미 <span class="pill">이 단계는 꺼져 있어요</span></h2>
+              <p class="muted">이 단계는 내 생각으로 해요. 막히면 앞 단계에서 모은 자료를 다시 보거나 선생님께 질문해 보세요.</p>
+            ` : `
+              <h2 class="card-title">AI 도우미 ${levelBadge(s.aiLevel, true)}</h2>
+              <p class="muted small">${s.aiLevel === 'assist' ? '작업 칸에 먼저 쓴 뒤 "피드백 받기"를 눌러요. AI는 대신 써 주지 않아요.' : '궁금한 점을 물어보세요. 대화는 선생님께 기록으로 공유돼요.'}</p>
+              <div class="chat" id="chatLog" aria-live="polite">
+                ${(r.aiLog || []).map(m => `<div class="msg ${m.role}">${nl2br(m.text)}</div>`).join('') || '<p class="muted small chat-empty">아직 대화가 없어요.</p>'}
+              </div>
+              <form class="chat-form" id="chatForm">
+                <input id="chatInput" type="text" autocomplete="off" placeholder="${s.aiLevel === 'assist' ? '예: 내 방법에서 부족한 점이 뭘까?' : '예: 페로브스카이트가 습기에 약한 이유를 알려줘'}">
+                <button class="btn primary" type="submit">${s.aiLevel === 'assist' ? '피드백 받기' : '보내기'}</button>
+              </form>
+            `}
+          </div>
+        `;
+
+        const content = $('#w-content');
+        content.addEventListener('input', () => { r.content = content.value; persistSoon(); });
+        const source = $('#w-source');
+        if (source) source.addEventListener('input', () => { r.source = source.value; persistSoon(); });
+        const reflect = $('#w-reflect');
+        if (reflect) {
+          const hint = () => {
+            const n = reflect.value.trim().length;
+            $('#reflectHint').textContent = n < 20 ? '20자 이상 적어 주세요 (지금 ' + n + '자)' : '좋아요, ' + n + '자';
+          };
+          hint();
+          reflect.addEventListener('input', () => { r.reflection = reflect.value; persistSoon(); hint(); });
+        }
+
+        $('#prevBtn').addEventListener('click', () => { if (cur > 0) { cur--; drawAll(); } });
+
+        $('#doneBtn').addEventListener('click', () => {
+          if (!r.content.trim()) { toast('작업 칸을 먼저 채워 주세요'); content.focus(); return; }
+          if (s.aiLevel === 'direct' && (r.reflection || '').trim().length < 20) {
+            toast('판단한 이유를 20자 이상 적어 주세요'); reflect.focus(); return;
+          }
+          r.done = true;
+          persist(false).then(() => {
+            if (!isLast) { cur++; drawAll(); }
+            else { toast('저장했어요'); drawAll(); }
+          });
+        });
+
+        const submitBtn = $('#submitBtn');
+        if (submitBtn) submitBtn.addEventListener('click', () => {
+          persist(false)
+            .then(() => API.submit(a.id, student))
+            .then(() => go('#/s/' + a.id + '/report'));
+        });
+
+        const chatForm = $('#chatForm');
+        if (chatForm) chatForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const input = $('#chatInput');
+          const text = input.value.trim();
+          if (!text) return;
+          r.aiLog = r.aiLog || [];
+          r.aiLog.push({ role: 'user', text, at: Date.now() });
+          input.value = '';
+          const log = $('#chatLog');
+          const empty = $('.chat-empty', log);
+          if (empty) empty.remove();
+          log.insertAdjacentHTML('beforeend', '<div class="msg user">' + nl2br(text) + '</div><div class="msg ai typing">생각하는 중…</div>');
+          log.scrollTop = log.scrollHeight;
+          persist(false);
+          API.aiChat({ assignment: a, step: s, mode: s.aiLevel, message: text, draft: r.content }).then(res => {
+            r.aiLog.push({ role: 'ai', text: res.text, at: Date.now() });
+            persist(false);
+            const typing = $('.typing', log);
+            if (typing) { typing.classList.remove('typing'); typing.innerHTML = nl2br(res.text); }
+            log.scrollTop = log.scrollHeight;
+          }).catch(() => {
+            const typing = $('.typing', log);
+            if (typing) { typing.classList.remove('typing'); typing.textContent = 'AI 응답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
+          });
+        });
+      }
+
+      // 단계를 옮길 때만 휴대폰에서 작업 칸으로 스크롤 (처음 열 때는 위에서 시작)
+      function drawAll(initial) {
+        drawList();
+        drawWork();
+        const ws = $('#workspace');
+        if (!initial && ws && window.innerWidth < 900) ws.scrollIntoView({ block: 'start' });
+      }
+
+      drawAll(true);
+    }).catch(err => errorView(err.message, '#/join', '입장 화면으로'));
+  }
+
+  /* ---------------- 학생: 면접 리포트 ---------------- */
+
+  function viewReport(id) {
+    setNav('student');
+    const student = store('tamro.student.' + id);
+    if (!student) { go('#/join'); return; }
+    let assignment, submission;
+    Promise.all([API.getAssignment(id), API.getSubmission(id, student)]).then(([a, sub]) => {
+      assignment = a; submission = sub;
+      render('<section class="page narrow"><div class="card empty"><p class="muted">리포트를 만드는 중이에요…</p></div></section>');
+      return API.generateReport({ assignment: a, submission: sub });
+    }).then(rep => {
+      const a = assignment, st = rep.stats;
+      const seconds = Math.round(rep.script.length / 5);
+      render(`
+        <section class="page narrow report">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">면접 대비 리포트</p>
+              <h1>${esc(a.title)}</h1>
+              <p class="muted">${esc(student)} · ${submission.submittedAt ? fmtDate(submission.submittedAt) + ' 제출' : '아직 제출 전 (미리보기)'}</p>
+            </div>
+            <div class="head-actions no-print">
+              <a class="btn" href="#/s/${esc(a.id)}">탐구로 돌아가기</a>
+              <button class="btn primary" id="printBtn">인쇄 · PDF 저장</button>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><span class="stat-num">${st.directDone}/${st.directTotal}</span><span class="stat-label">직접 단계 완료</span></div>
+            <div class="stat"><span class="stat-num">${st.done}/${st.total}</span><span class="stat-label">전체 단계 완료</span></div>
+            <div class="stat"><span class="stat-num">${st.aiMessages}회</span><span class="stat-label">AI에게 질문</span></div>
+          </div>
+
+          ${rep.missing.length ? `
+          <div class="card warn">
+            <b>아직 비어 있는 직접 단계가 있어요</b>
+            <p>${rep.missing.map(esc).join(', ')} 단계를 마치면 리포트가 더 탄탄해져요.</p>
+          </div>` : ''}
+
+          <div class="card">
+            <h2 class="card-title">내가 직접 한 결정</h2>
+            ${rep.decisions.length ? `
+            <ol class="decisions">
+              ${rep.decisions.map(d => `
+                <li>
+                  <span class="muted small">${esc(d.step)}</span>
+                  <p>${esc(d.summary)}</p>
+                  ${d.why ? `<p class="why-line"><b>이유</b> ${esc(d.why)}</p>` : ''}
+                </li>`).join('')}
+            </ol>` : '<p class="muted">직접 단계 기록이 아직 없어요.</p>'}
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">예상 면접 질문 5</h2>
+            <ol class="questions">
+              ${rep.questions.map(q => `<li>${esc(q)}</li>`).join('')}
+            </ol>
+            <p class="muted small">각 질문에 30초 안에 답하는 연습을 해 보세요. 답이 막히는 질문이 내가 더 공부할 부분이에요.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title-row">
+              <h2 class="card-title">1분 설명 대본 (초안)</h2>
+              <span class="muted small">${rep.script.length}자 · 약 ${seconds}초</span>
+            </div>
+            <div class="script" id="script">${esc(rep.script)}</div>
+            <div class="row-actions no-print">
+              <button class="btn" id="copyScript">대본 복사</button>
+            </div>
+            <p class="muted small">내 말투로 고쳐 읽어 보세요. 300자 안팎이 1분 분량이에요.</p>
+          </div>
+
+          ${API.isDemo() ? '<p class="muted small center">데모 모드: 질문과 대본은 기록을 바탕으로 한 규칙 기반 예시예요. AI 연결 후 더 자연스럽게 만들어져요.</p>' : ''}
+        </section>
+      `);
+      $('#printBtn').addEventListener('click', () => window.print());
+      $('#copyScript').addEventListener('click', () => copyText(rep.script));
+    }).catch(err => errorView(err.message, '#/join', '입장 화면으로'));
+  }
+
+  /* ---------------- 라우터 ---------------- */
+
+  function route() {
+    const hash = location.hash.replace(/^#/, '') || '/';
+    const [path, qs] = hash.split('?');
+    const query = {};
+    (qs || '').split('&').filter(Boolean).forEach(p => {
+      const [k, v] = p.split('=');
+      query[decodeURIComponent(k)] = decodeURIComponent(v || '');
+    });
+    const parts = path.split('/').filter(Boolean);
+
+    if (parts.length === 0) return viewHome();
+    if (parts[0] === 'teacher') {
+      if (parts.length === 1) return viewTeacherHome();
+      if (parts[1] === 'new') return viewBuilder(null);
+      if (parts[1] === 'edit' && parts[2]) return viewBuilder(parts[2]);
+      if (parts[1] === 'a' && parts[2]) return viewAssignment(parts[2]);
+    }
+    if (parts[0] === 'join') return viewJoin(query);
+    if (parts[0] === 's' && parts[1]) {
+      if (parts[2] === 'report') return viewReport(parts[1]);
+      return viewNavigator(parts[1], query);
+    }
+    errorView('없는 페이지예요.');
+  }
+
+  window.addEventListener('hashchange', route);
+
+  if (API.isDemo()) {
+    const banner = document.getElementById('demoBanner');
+    if (banner) banner.hidden = false;
+  }
+  route();
+})();
