@@ -72,6 +72,8 @@ p { margin: 0 0 var(--s-3); }
 a { color: var(--navy); text-underline-offset: 3px; }
 button, input, textarea { font: inherit; color: inherit; }
 main:focus { outline: none; }
+/* 화면이 그려지기 전 하단 영역이 위로 올라왔다가 밀려나는 레이아웃 이동 방지 */
+#app { min-height: 100vh; }
 
 :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--teal-text);
@@ -271,7 +273,7 @@ main:focus { outline: none; }
   transition: border-color var(--dur-ui) var(--ease);
 }
 .field input:focus, .field textarea:focus, .chat-form input:focus { border-color: var(--teal-strong); }
-.field input::placeholder, .field textarea::placeholder, .chat-form input::placeholder { color: #747C90; }
+.field input::placeholder, .field textarea::placeholder, .chat-form input::placeholder { color: var(--text-muted); opacity: 1; }
 .hint { font-weight: 400; font-size: .8125rem; color: var(--text-muted); }
 .req { color: var(--teal-text); font-size: .75rem; font-weight: 800; margin-left: var(--s-1); }
 .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--s-4); }
