@@ -434,6 +434,7 @@ main:focus { outline: none; }
 .step-actions { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); flex-wrap: wrap; }
 .spacer { flex: 1; }
 .next-hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-3) 0 0; font-size: .875rem; color: var(--text-muted); }
+.next-hint b { color: var(--text); }
 .submit-box {
   margin-top: var(--s-5); padding: var(--s-4); border-radius: var(--r-md); background: var(--teal-tint); border: 1px solid var(--teal-line);
   display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; justify-content: space-between;

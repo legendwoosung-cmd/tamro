@@ -650,50 +650,94 @@
               <div class="progress"><div class="bar" id="progBar"></div></div>
               <p class="muted small" id="progText"></p>
             </div>
-            <ol class="step-list" id="stepList"></ol>
+            <nav aria-label="탐구 단계">
+              <ol class="route" id="stepList"></ol>
+            </nav>
             <a class="btn ghost full" href="#/s/${esc(a.id)}/report">면접 리포트 미리보기</a>
           </aside>
           <div class="workspace" id="workspace"></div>
+          <p id="stepLive" class="sr-only" aria-live="polite"></p>
         </section>
       `);
 
-      function drawList() {
+      // 경로의 정거장: 원의 모양 = 역할(빈 원 AI와 함께 / 찬 원 직접 탐구), 바깥 링 = 현재 단계
+      function nodeSvg(level, isCur) {
+        const role = roleOf(level);
+        const shape = role === 'direct'
+          ? '<circle cx="14" cy="14" r="8" class="n-fill"/>'
+          : '<circle cx="14" cy="14" r="7.4" class="' + (role === 'ai' ? 'n-hollow' : 'n-none') + '"/>';
+        return '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">' +
+          (isCur ? '<circle cx="14" cy="14" r="12.5" class="n-ring"/>' : '') + shape + '</svg>';
+      }
+
+      function drawList(opts) {
+        opts = opts || {};
         $('#stepList').innerHTML = steps.map((s, i) => {
           const r = sub.steps[s.id];
-          const done = r && r.done;
+          const done = !!(r && r.done);
+          const isCur = i === cur;
+          const L = LEVELS[s.aiLevel];
+          // 진행 상태는 역할과 따로, 글자로도 표시
+          const status = [];
+          if (isCur) status.push('<span class="st-current">현재 단계</span>');
+          if (done) status.push('<span class="st-done">' + CHECK + '완료</span>');
+          if (!done && !isCur) status.push('<span class="st-todo">미완료</span>');
+          const cls = ['route-step', 'role-' + roleOf(s.aiLevel)];
+          if (isCur) cls.push('is-current');
+          if (done) cls.push('seg-done');           // 이 단계 다음 구간을 지나온 길로 표시
+          if (opts.beam === i) cls.push('beam');     // 방금 저장에 성공한 구간만 한 번 강조
           return `
-            <li>
-              <button class="step-item ${i === cur ? 'current' : ''} ${done ? 'done' : ''}" data-go="${i}">
-                <span class="step-dot lv-${s.aiLevel}">${done ? '✓' : i + 1}</span>
-                <span class="step-name">${esc(s.title)}</span>
-                ${levelBadge(s.aiLevel, true)}
+            <li class="${cls.join(' ')}">
+              <button type="button" class="route-btn" data-go="${i}"${isCur ? ' aria-current="step"' : ''}>
+                <span class="route-node" aria-hidden="true">${nodeSvg(s.aiLevel, isCur)}</span>
+                <span class="route-body">
+                  <span class="route-title"><span class="route-no">${i + 1}.</span> ${esc(s.title)}</span>
+                  <span class="route-meta"><span class="route-role">${L ? esc(L.label) : 'AI 수준 미지정'}</span>${status.join('')}</span>
+                </span>
               </button>
             </li>`;
         }).join('');
         const d = doneCount();
         $('#progBar').style.width = Math.round(d / steps.length * 100) + '%';
         $('#progText').textContent = steps.length + '단계 중 ' + d + '단계 완료';
-        $$('[data-go]').forEach(b => b.addEventListener('click', () => { cur = +b.dataset.go; drawAll(); }));
+        $$('[data-go]').forEach(b => b.addEventListener('click', () => {
+          const to = +b.dataset.go;
+          if (to === cur) return;
+          cur = to;
+          drawAll({ from: 'list' });
+        }));
       }
 
-      function drawWork() {
+      function announce(msg) {
+        const live = $('#stepLive');
+        if (!live) return;
+        live.textContent = '';
+        setTimeout(() => { live.textContent = msg; }, 60);
+      }
+
+      function drawWork(animate) {
         const s = steps[cur];
         const r = rec(s);
         const L = LEVELS[s.aiLevel];
         const isLast = cur === steps.length - 1;
         const allDone = doneCount() === steps.length;
+        const next = isLast ? null : steps[cur + 1];
+        const enter = animate ? ' step-enter' : '';
 
         $('#workspace').innerHTML = `
-          ${a.description && cur === 0 ? `<div class="card note"><b>선생님 안내</b><p>${nl2br(a.description)}</p></div>` : ''}
-          <div class="card step-card">
+          ${a.description && cur === 0 ? `<div class="card note${enter}"><b>선생님 안내</b><p>${nl2br(a.description)}</p></div>` : ''}
+          <div class="card step-card${enter}">
             <div class="step-top">
-              <span class="muted small">${cur + 1} / ${steps.length}단계</span>
-              <span class="muted small" id="saveState">${sub.updatedAt ? '저장됨' : ''}</span>
+              <span>${cur + 1} / ${steps.length}단계</span>
+              <span id="saveState">${sub.updatedAt ? '저장됨' : ''}</span>
             </div>
-            <h1 class="step-title">${esc(s.title)}</h1>
-            <div class="level-banner lv-${s.aiLevel}">
-              ${levelBadge(s.aiLevel)}
-              <div><b>${esc(L.title)}</b><p>${esc(L.desc)}</p></div>
+            <h1 class="step-title" id="stepTitle" tabindex="-1">${esc(s.title)}</h1>
+            <div class="level-banner lv-${s.aiLevel} role-${roleOf(s.aiLevel)}">
+              <span class="banner-glyph">${glyph(s.aiLevel, 20)}</span>
+              <div>
+                <span class="banner-label">${L ? esc(L.label) : 'AI 수준 미지정'}</span>
+                ${L ? `<b>${esc(L.title)}</b><p>${esc(L.desc)}</p>` : ''}
+              </div>
             </div>
             ${s.task ? `<div class="task"><b>할 일</b><p>${nl2br(s.task)}</p></div>` : ''}
 
@@ -711,11 +755,12 @@
             </label>` : ''}
 
             <div class="step-actions">
-              <button class="btn" id="prevBtn" ${cur === 0 ? 'disabled' : ''}>← 이전</button>
+              <button type="button" class="btn" id="prevBtn" ${cur === 0 ? 'disabled' : ''}>← 이전</button>
               <div class="spacer"></div>
-              ${r.done ? '<span class="pill ok">완료한 단계</span>' : ''}
-              <button class="btn primary" id="doneBtn">${r.done ? (isLast ? '수정 저장' : '다음 단계 →') : (isLast ? '이 단계 완료' : '완료하고 다음 →')}</button>
+              ${r.done ? '<span class="pill ok">' + CHECK + '완료한 단계</span>' : ''}
+              <button type="button" class="btn primary" id="doneBtn">${r.done ? (isLast ? '수정 저장' : '다음 단계 →') : (isLast ? '이 단계 완료' : '완료하고 다음 →')}</button>
             </div>
+            ${next ? `<p class="next-hint">다음 단계 <b>${cur + 2}. ${esc(next.title)}</b> ${levelBadge(next.aiLevel, true)}</p>` : ''}
             ${allDone ? `
             <div class="submit-box">
               ${sub.submittedAt
@@ -724,7 +769,7 @@
             </div>` : ''}
           </div>
 
-          <div class="card ai-panel ${s.aiLevel === 'direct' ? 'locked' : ''}">
+          <div class="card ai-panel${s.aiLevel === 'direct' ? ' locked' : ''}${enter}">
             ${s.aiLevel === 'direct' ? `
               <h2 class="card-title">AI 도우미 <span class="pill">이 단계는 꺼져 있어요</span></h2>
               <p class="muted">이 단계는 내 생각으로 해요. 막히면 앞 단계에서 모은 자료를 다시 보거나 선생님께 질문해 보세요.</p>
@@ -736,6 +781,7 @@
               </div>
               <form class="chat-form" id="chatForm">
                 <input id="chatInput" type="text" autocomplete="off" placeholder="${s.aiLevel === 'assist' ? '예: 내 방법에서 부족한 점이 뭘까?' : '예: 페로브스카이트가 습기에 약한 이유를 알려줘'}">
+                <label for="chatInput" class="sr-only">AI 도우미에게 보낼 메시지</label>
                 <button class="btn primary" type="submit">${s.aiLevel === 'assist' ? '피드백 받기' : '보내기'}</button>
               </form>
             `}
@@ -756,17 +802,28 @@
           reflect.addEventListener('input', () => { r.reflection = reflect.value; persistSoon(); hint(); });
         }
 
-        $('#prevBtn').addEventListener('click', () => { if (cur > 0) { cur--; drawAll(); } });
+        $('#prevBtn').addEventListener('click', () => { if (cur > 0) { cur--; drawAll({ from: 'button' }); } });
 
         $('#doneBtn').addEventListener('click', () => {
           if (!r.content.trim()) { toast('작업 칸을 먼저 채워 주세요'); content.focus(); return; }
           if (s.aiLevel === 'direct' && (r.reflection || '').trim().length < 20) {
             toast('판단한 이유를 20자 이상 적어 주세요'); reflect.focus(); return;
           }
+          const wasDone = !!r.done;
           r.done = true;
+          // 저장이 성공한 뒤에만 완료 표시·경로 강조를 그린다
           persist(false).then(() => {
-            if (!isLast) { cur++; drawAll(); }
-            else { toast('저장했어요'); drawAll(); }
+            if (!isLast) {
+              const from = cur;
+              cur++;
+              drawAll({ from: 'button', beam: wasDone ? null : from, completed: wasDone ? null : from });
+            } else {
+              toast('저장했어요');
+              drawAll({ same: true });
+            }
+          }).catch(() => {
+            r.done = wasDone;
+            toast('저장하지 못했어요. 다시 눌러 주세요.');
           });
         });
 
@@ -805,15 +862,41 @@
         });
       }
 
-      // 단계를 옮길 때만 휴대폰에서 작업 칸으로 스크롤 (처음 열 때는 위에서 시작)
-      function drawAll(initial) {
-        drawList();
-        drawWork();
+      // opts.initial: 처음 열 때 (애니메이션·스크롤·포커스 이동 없음)
+      // opts.same: 같은 단계를 다시 그릴 때 (마지막 단계 저장 후)
+      // opts.from: 'list' | 'button' — 단계를 옮긴 방법
+      function drawAll(opts) {
+        opts = opts || {};
+        const moved = !opts.initial && !opts.same;
+        drawList(opts);
+        drawWork(moved);
+        if (opts.initial) return;
+
+        const narrow = window.innerWidth < 900;
         const ws = $('#workspace');
-        if (!initial && ws && window.innerWidth < 900) ws.scrollIntoView({ block: 'start' });
+        // 휴대폰: 단계를 옮기면 작업 칸으로 스크롤 (기존 동작 유지)
+        if (moved && narrow && ws) ws.scrollIntoView({ block: 'start' });
+
+        // 키보드 포커스가 사라지지 않도록 옮겨 준다
+        if (opts.same) {
+          const b = $('#submitBtn') || $('#doneBtn');
+          if (b) b.focus();
+        } else if (opts.from === 'list' && !narrow) {
+          const b = $('#stepList [data-go="' + cur + '"]');
+          if (b) b.focus({ preventScroll: true });
+        } else {
+          const t = $('#stepTitle');
+          if (t) t.focus({ preventScroll: narrow });
+        }
+
+        if (moved) {
+          const s = steps[cur], L = LEVELS[s.aiLevel];
+          announce((opts.completed != null ? (opts.completed + 1) + '단계 완료. ' : '') +
+            '이동했어요: ' + (cur + 1) + '단계 ' + s.title + (L ? ', ' + L.label : ''));
+        }
       }
 
-      drawAll(true);
+      drawAll({ initial: true });
     }).catch(err => errorView(err.message, '#/join', '입장 화면으로'));
   }
 
