@@ -1,0 +1,133 @@
+# 탐로 백엔드 자동 배포
+# 필요한 비밀값 (Settings > Secrets and variables > Actions > New repository secret)
+#   SUPABASE_ACCESS_TOKEN : Supabase 계정 > Access Tokens 에서 만든 토큰 (sbp_로 시작)
+#   SUPABASE_PROJECT_REF  : Supabase 프로젝트 주소의 20자리 영문 (https://supabase.com/dashboard/project/여기)
+#   GEMINI_API_KEY        : Google AI Studio에서 만든 Gemini API 키
+# 비밀값이 없으면 아무것도 하지 않고 성공으로 끝난다 (사이트는 데모 모드로 계속 동작)
+name: 백엔드 배포 (Supabase + Gemini)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/deploy-backend.yml'
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - name: 비밀값 확인
+        id: check
+        run: |
+          ready=true
+          for v in SUPABASE_ACCESS_TOKEN PROJECT_REF GEMINI_API_KEY; do
+            if [ -z "${!v}" ]; then
+              echo "::warning::$v 비밀값이 아직 없어요. 배포를 건너뜁니다."
+              ready=false
+            fi
+          done
+          if [ "$ready" = true ] && ! echo "$PROJECT_REF" | grep -Eq '^[a-z0-9]{20}$'; then
+            echo "::error::SUPABASE_PROJECT_REF는 프로젝트 주소의 20자리 영문·숫자여야 해요."
+            exit 1
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: latest
+
+      - name: 1) DB 구조 적용
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          for f in supabase/migrations/*.sql; do
+            echo "== $f"
+            jq -Rs '{query: .}' "$f" > /tmp/q.json
+            code=$(curl -sS -o /tmp/out.json -w '%{http_code}' -X POST \
+              "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              -H "Content-Type: application/json" --data @/tmp/q.json)
+            head -c 1000 /tmp/out.json; echo
+            if [ "$code" -ge 300 ]; then echo "::error::$f 적용 실패 (HTTP $code)"; exit 1; fi
+          done
+
+      - name: 2) 로그인 설정 (교사 가입 시 이메일 확인 생략, 사이트 주소)
+        if: steps.check.outputs.ready == 'true'
+        continue-on-error: true
+        run: |
+          code=$(curl -sS -o /tmp/auth.json -w '%{http_code}' -X PATCH \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"mailer_autoconfirm\": true, \"site_url\": \"$SITE_URL\"}")
+          echo "auth config HTTP $code"
+          if [ "$code" -ge 300 ]; then echo "::warning::로그인 설정을 바꾸지 못했어요. 대시보드에서 Confirm email을 꺼 주세요."; exit 1; fi
+
+      - name: 3) AI 키 저장
+        if: steps.check.outputs.ready == 'true'
+        run: supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref "$PROJECT_REF"
+
+      - name: 4) AI 함수 배포
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          supabase functions deploy ai-chat --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy ai-report --project-ref "$PROJECT_REF" --no-verify-jwt
+
+      - name: 5) 화면 설정(js/config.js) 갱신
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          curl -sS "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -o /tmp/keys.json
+          # 브라우저에 공개해도 되는 키(publishable, 없으면 기존 anon)만 꺼낸다. 다른 키는 출력하지 않는다.
+          PUB=$(jq -r '[.[] | select(.type=="publishable") | .api_key | select(. != null and (startswith("sb_publishable_")))][0] // empty' /tmp/keys.json)
+          if [ -z "$PUB" ]; then
+            PUB=$(jq -r '[.[] | select(.name=="anon") | .api_key][0] // empty' /tmp/keys.json)
+          fi
+          rm -f /tmp/keys.json
+          if [ -z "$PUB" ]; then echo "::error::공개 키를 찾지 못했어요."; exit 1; fi
+          cat > js/config.js <<EOF
+          // 자동 생성 파일: .github/workflows/deploy-backend.yml 이 백엔드 배포 때마다 갱신한다.
+          // 여기 값은 브라우저에 공개되어도 되는 값이다 (권한은 DB 함수와 보안 규칙이 지킨다).
+          window.TAMRO_CONFIG = {
+            supabaseUrl: 'https://$PROJECT_REF.supabase.co',
+            supabaseKey: '$PUB'
+          };
+          EOF
+          sed -i 's/^          //' js/config.js
+          cat js/config.js
+          if git diff --quiet -- js/config.js; then
+            echo "config.js 변경 없음"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add js/config.js
+            git commit -m "서버 연결 설정 갱신 (자동)"
+            git push
+            echo "CHANGED=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: 6) 사이트 다시 만들기
+        if: steps.check.outputs.ready == 'true' && env.CHANGED == '1'
+        continue-on-error: true
+        run: |
+          curl -sS -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" | head -c 300; echo
