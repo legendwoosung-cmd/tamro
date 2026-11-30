@@ -5,22 +5,27 @@
  *   (백엔드가 연결되면 api.js가 더 이상 이걸 부르지 않는다)
  */
 window.TamroData = (function () {
+  // role: 화면 표시용 역할 묶음. 'ai' = AI와 함께하는 단계(빈 원), 'direct' = 학생이 직접 탐구하는 단계(찬 원)
+  // AI 허용 정책 자체(free/assist/direct)는 바뀌지 않는다.
   const LEVELS = {
     free: {
+      role: 'ai',
       label: 'AI 자유',
       tag: '자유',
       title: '아이디어와 자료 찾기에 AI를 써도 돼요',
       desc: 'AI와 나눈 대화는 기록돼요. 찾은 자료는 출처를 꼭 남겨 주세요.'
     },
     assist: {
+      role: 'ai',
       label: 'AI 보조',
       tag: '보조',
       title: '먼저 직접 쓰고, AI에게는 피드백만 받아요',
       desc: 'AI는 질문과 조언만 하고 대신 써 주지 않아요.'
     },
     direct: {
-      label: '직접',
-      tag: '직접',
+      role: 'direct',
+      label: '직접 탐구',
+      tag: '직접 탐구',
       title: '이 단계는 AI 없이 내 생각으로 해요',
       desc: '면접에서 "왜 그렇게 했나요?"라고 물을 부분이에요. 판단한 이유를 함께 기록해요.'
     }
