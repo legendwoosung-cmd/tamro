@@ -93,8 +93,9 @@ jobs:
       - name: 4) AI 함수 배포
         if: steps.check.outputs.ready == 'true'
         run: |
-          supabase functions deploy ai-chat --project-ref "$PROJECT_REF" --no-verify-jwt
-          supabase functions deploy ai-report --project-ref "$PROJECT_REF" --no-verify-jwt
+          # 자동 실행이라 확인 질문에 답할 수 없으므로 --yes
+          supabase functions deploy ai-chat --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+          supabase functions deploy ai-report --project-ref "$PROJECT_REF" --no-verify-jwt --yes
 
       - name: 5) 화면 설정(js/config.js) 갱신
         if: steps.check.outputs.ready == 'true'
