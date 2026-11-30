@@ -151,7 +151,7 @@
             <a class="btn primary lg" href="#/teacher/new">교사: 수행 양식 만들기</a>
             <a class="btn lg" href="#/join">학생: 입장 코드로 시작</a>
           </div>
-          <button class="link-btn" id="demoBtn">예시 수행으로 바로 체험해 보기 →</button>
+          <button type="button" class="link-btn" id="demoBtn">예시 수행으로 바로 체험해 보기 →</button>
         </div>
         <div class="hero-art" aria-hidden="true">${routeArt()}</div>
       </section>
@@ -159,17 +159,17 @@
       <section class="page">
         <h2 class="section-title">이런 문제를 풀어요</h2>
         <div class="grid3">
-          <div class="card feature">
+          <div class="card feature reveal" style="--d:0ms">
             <div class="num">01</div>
             <h3>수행이 많을수록 AI에 맡겨요</h3>
             <p>과목마다 수행이 쌓이면 결과물만 남고, 내가 무엇을 했는지는 남지 않아요.</p>
           </div>
-          <div class="card feature">
+          <div class="card feature reveal" style="--d:50ms">
             <div class="num">02</div>
             <h3>면접에서 내 활동을 설명 못 해요</h3>
             <p>생기부에 적힌 탐구인데 "왜 그렇게 했나요?"라는 질문에 답하지 못해요.</p>
           </div>
-          <div class="card feature">
+          <div class="card feature reveal" style="--d:100ms">
             <div class="num">03</div>
             <h3>선생님은 확인할 방법이 없어요</h3>
             <p>AI를 어디에 얼마나 썼는지 프롬프트와 출처를 하나하나 확인하기 어려워요.</p>
@@ -178,8 +178,8 @@
 
         <h2 class="section-title">탐로의 세 가지 AI 수준</h2>
         <div class="grid3">
-          ${['free', 'assist', 'direct'].map(k => `
-            <div class="card level-card lv-${k}">
+          ${['free', 'assist', 'direct'].map((k, i) => `
+            <div class="card level-card reveal" style="--d:${i * 50}ms">
               ${levelBadge(k)}
               <h3>${esc(LEVELS[k].title)}</h3>
               <p>${esc(LEVELS[k].desc)}</p>
@@ -188,20 +188,42 @@
 
         <h2 class="section-title">이렇게 흘러가요</h2>
         <ol class="flow">
-          <li><b>교사</b> 수행을 단계로 나누고 단계마다 AI 수준을 정해요</li>
-          <li><b>교사</b> 입장 코드를 학생들에게 공유해요</li>
-          <li><b>학생</b> 내비게이션을 따라 단계별로 탐구하고 기록해요</li>
-          <li><b>학생</b> 제출하면 면접 대비 리포트를 받아요</li>
-          <li><b>교사</b> 학생별 기록을 보고 채점과 세특 근거로 써요</li>
+          <li class="reveal" style="--d:0ms"><b>교사</b> 수행을 단계로 나누고 단계마다 AI 수준을 정해요</li>
+          <li class="reveal" style="--d:30ms"><b>교사</b> 입장 코드를 학생들에게 공유해요</li>
+          <li class="reveal" style="--d:60ms"><b>학생</b> 내비게이션을 따라 단계별로 탐구하고 기록해요</li>
+          <li class="reveal" style="--d:90ms"><b>학생</b> 제출하면 면접 대비 리포트를 받아요</li>
+          <li class="reveal" style="--d:120ms"><b>교사</b> 학생별 기록을 보고 채점과 세특 근거로 써요</li>
         </ol>
       </section>
     `);
     $('#demoBtn').addEventListener('click', startDemo);
+    setupReveal();
+  }
+
+  // 소개 카드: 이번 방문에서 처음 화면에 들어올 때 한 번만 짧게 페이드.
+  // 움직임 줄이기 설정이거나 브라우저가 지원하지 않으면 바로 보인다.
+  let revealedOnce = false;
+  function setupReveal() {
+    const els = $$('.reveal', app);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (revealedOnce || reduce || !('IntersectionObserver' in window) || !els.length) { revealedOnce = true; return; }
+    revealedOnce = true;
+    els.forEach(el => el.classList.add('reveal-pending'));
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        en.target.classList.remove('reveal-pending');
+        en.target.classList.add('reveal-in');
+        io.unobserve(en.target);
+      });
+    }, { threshold: 0.15 });
+    els.forEach(el => io.observe(el));
+    cleanups.push(() => io.disconnect());
   }
 
   function routeArt() {
     return `
-      <svg viewBox="0 0 360 260" role="img">
+      <svg viewBox="0 0 360 260" aria-hidden="true" focusable="false">
         <path d="M30 220 C 80 200, 100 190, 120 170 S 170 120, 200 115 L 260 115 C 290 115, 300 95, 310 70"
               fill="none" stroke="#1E2A5A" stroke-width="10" stroke-linecap="round"/>
         <circle cx="34" cy="218" r="14" fill="#fff" stroke="#1E2A5A" stroke-width="8"/>
@@ -212,7 +234,7 @@
         <circle cx="312" cy="34" r="9" fill="#fff"/>
         <text x="34" y="252" text-anchor="middle" class="art-label">AI 자유</text>
         <text x="120" y="204" text-anchor="middle" class="art-label">AI 보조</text>
-        <text x="231" y="152" text-anchor="middle" class="art-label">직접</text>
+        <text x="231" y="152" text-anchor="middle" class="art-label">직접 탐구</text>
         <text x="278" y="38" text-anchor="end" class="art-label strong">면접 리포트</text>
       </svg>`;
   }
