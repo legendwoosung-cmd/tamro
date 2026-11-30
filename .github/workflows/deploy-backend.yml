@@ -2,9 +2,9 @@
 # 필요한 비밀값 (Settings > Secrets and variables > Actions > New repository secret)
 #   SUPABASE_ACCESS_TOKEN : Supabase 계정 > Access Tokens 에서 만든 토큰 (sbp_로 시작)
 #   SUPABASE_PROJECT_REF  : Supabase 프로젝트 주소의 20자리 영문 (https://supabase.com/dashboard/project/여기)
-#   GEMINI_API_KEY        : Google AI Studio에서 만든 Gemini API 키
-# 비밀값이 없으면 아무것도 하지 않고 성공으로 끝난다 (사이트는 데모 모드로 계속 동작)
-name: 백엔드 배포 (Supabase + Gemini)
+#   GEMINI_API_KEY        : (선택) 없으면 AI 도우미·리포트가 서버의 기본 도우미(규칙 기반)로 동작
+# Supabase 비밀값 2개가 없으면 아무것도 하지 않고 성공으로 끝난다 (사이트는 데모 모드로 계속 동작)
+name: 백엔드 배포 (Supabase)
 
 on:
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
         id: check
         run: |
           ready=true
-          for v in SUPABASE_ACCESS_TOKEN PROJECT_REF GEMINI_API_KEY; do
+          for v in SUPABASE_ACCESS_TOKEN PROJECT_REF; do
             if [ -z "${!v}" ]; then
               echo "::warning::$v 비밀값이 아직 없어요. 배포를 건너뜁니다."
               ready=false
@@ -81,9 +81,14 @@ jobs:
           echo "auth config HTTP $code"
           if [ "$code" -ge 300 ]; then echo "::warning::로그인 설정을 바꾸지 못했어요. 대시보드에서 Confirm email을 꺼 주세요."; exit 1; fi
 
-      - name: 3) AI 키 저장
+      - name: 3) AI 키 저장 (있을 때만)
         if: steps.check.outputs.ready == 'true'
-        run: supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref "$PROJECT_REF"
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref "$PROJECT_REF"
+          else
+            echo "AI 키가 없어요. AI 도우미와 리포트는 기본 도우미(규칙 기반)로 동작합니다."
+          fi
 
       - name: 4) AI 함수 배포
         if: steps.check.outputs.ready == 'true'
