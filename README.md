@@ -19,7 +19,7 @@ WILLIT · 2026 JA Company of the Year 출품작 · 사이트: https://legendwoos
 | 저장 위치 | 접속한 브라우저 안 | Supabase 서버 (여러 기기에서 같이 사용) |
 | 교사 | 로그인 없음 | 이메일 가입·로그인, 자기 수행만 보임 |
 | 학생 | 입장 코드 + 이름 + 4자리 비밀번호 | 같음 (다른 기기에서 이어서 가능) |
-| AI | 규칙으로 만든 예시 응답 | Gemini (직접 탐구 단계는 서버가 차단) |
+| AI 도우미·리포트 | 규칙으로 만든 예시 응답 | 기본 도우미(규칙 기반). AI 키를 넣으면 실제 AI. 직접 탐구 단계는 어느 쪽이든 서버가 차단 |
 
 소개 화면의 **"예시 수행으로 바로 체험해 보기"**는 두 모드 모두에서 로그인 없이 이 기기에만 저장되는 체험용이에요.
 
@@ -36,27 +36,33 @@ WILLIT · 2026 JA Company of the Year 출품작 · 사이트: https://legendwoos
    - Region: **Northeast Asia (Seoul)**
    - **Create new project** → 2분쯤 기다려요
 3. 브라우저 주소창의 `.../project/` 뒤 **20자리 영문·숫자**가 프로젝트 번호(PROJECT_REF)예요.
-4. https://supabase.com/dashboard/account/tokens → **Generate new token** → 이름 `tamro-github` → 만들어진 `sbp_...` 토큰을 복사해요. (한 번만 보여요)
+4. https://supabase.com/dashboard/account/tokens → **Generate new token**
+   - Name `tamro-github`, Expires in `90 days`
+   - Resource access: **Project** → `tamro` (이 프로젝트 하나에만 쓰이게)
+   - Permissions: **Full access**
+   - **Review access** → 만들기 → `sbp_...` 토큰을 복사해요. (한 번만 보여요. 채팅에 붙여 넣었다면 지우고 새로 만들어요)
 
-### B. Gemini (AI)
-1. https://aistudio.google.com/apikey 에서 구글 계정으로 로그인해요.
-2. **Create API key** → 만들어진 키를 복사해요.
+### B. AI 키 (선택 — 지금은 건너뛰어요)
+AI 키 없이도 모든 기능이 동작해요. AI 도우미와 리포트는 서버의 **기본 도우미**(규칙 기반)가 맡아요.
 
-### C. GitHub에 비밀값 3개 넣기
-https://github.com/legendwoosung-cmd/tamro/settings/secrets/actions → **New repository secret**을 세 번 눌러요.
+- **Gemini는 쓰지 않아요.** Gemini API 약관(2026-03-23 시행)은 18세 이상만 쓸 수 있고, 18세 미만이 쓰거나 쓸 가능성이 높은 서비스에 넣는 것을 금지해요. 탐로는 고등학생이 쓰는 서비스라 해당돼요.
+- Groq·OpenRouter도 18세 이상만, GitHub Models는 2026-07-30 종료.
+- **나중에 실제 AI를 붙인다면:** Cloudflare Workers AI는 무료 한도(하루 10,000 뉴런)가 있고 Workers AI 약관에 사용자 나이 제한이 없어요. 단, Cloudflare 계정은 **어른(지도교사·보호자)**이 만들어야 해요. 연결하려면 AI 함수(`supabase/functions/_shared/deps.ts`)를 Cloudflare 호출로 바꿔야 해요.
+
+### C. GitHub에 비밀값 2개 넣기
+https://github.com/legendwoosung-cmd/tamro/settings/secrets/actions → **New repository secret**을 두 번 눌러요.
 
 | Name (그대로 입력) | Secret (붙여 넣을 값) |
 | --- | --- |
 | `SUPABASE_ACCESS_TOKEN` | A-4에서 복사한 `sbp_...` 토큰 |
 | `SUPABASE_PROJECT_REF` | A-3의 20자리 |
-| `GEMINI_API_KEY` | B에서 복사한 Gemini 키 |
 
 ### D. 배포 실행
-1. https://github.com/legendwoosung-cmd/tamro/actions → 왼쪽 **백엔드 배포 (Supabase + Gemini)** → 오른쪽 **Run workflow** → 초록 **Run workflow**.
+1. https://github.com/legendwoosung-cmd/tamro/actions → 왼쪽 **백엔드 배포 (Supabase)** → 오른쪽 **Run workflow** → 초록 **Run workflow**.
 2. 2~3분 뒤 초록 체크가 뜨면 끝이에요. 1~2분 더 지나면 사이트 맨 위 "데모 모드" 띠가 사라지고 서버 모드가 돼요.
 3. 확인: 교사로 가입 → 수행 만들기 → 휴대폰에서 입장 코드로 들어가 보기.
 
-배포가 하는 일: DB 구조 적용 → 교사 가입 시 이메일 확인 생략 → Gemini 키 저장 → AI 함수 2개 배포 → `js/config.js`에 서버 주소 자동 입력.
+배포가 하는 일: DB 구조 적용 → 교사 가입 시 이메일 확인 생략 → (AI 키가 있으면 저장) → AI 함수 2개 배포 → `js/config.js`에 서버 주소 자동 입력.
 `supabase/` 폴더를 고쳐서 올리면 자동으로 다시 배포돼요.
 
 ## 폴더 구조
@@ -70,7 +76,7 @@ tamro/
 ├─ js/api.js                  데이터·AI 호출 (서버 모드 / 데모 모드 같은 함수)
 ├─ js/app.js                  화면 (소개, 교사, 로그인, 학생, 리포트)
 ├─ supabase/migrations/       DB 구조·보안 규칙·서버 함수 (SQL)
-├─ supabase/functions/        AI 함수 (ai-chat, ai-report, Gemini)
+├─ supabase/functions/        AI 함수 (ai-chat, ai-report — AI 키가 없으면 기본 도우미)
 ├─ .github/workflows/         자동 배포
 ├─ assets/                    로고, 파비콘
 └─ BACKEND_HANDOFF.md         서버 구조 설명 (Claude Code 등이 이어서 작업할 때)
@@ -104,6 +110,6 @@ tamro/
 
 - 교사 가입은 이메일만 있으면 바로 돼요 (이메일 확인 생략). 학교 단위로 막으려면 Supabase 대시보드에서 바꿀 수 있어요.
 - 학생 비밀번호를 5번 틀리면 10분 동안 잠겨요. 잊었으면 교사 화면에서 **비밀번호 초기화** → 같은 이름으로 새 비밀번호를 정해요.
-- AI 사용 제한: 학생 1명당 하루 질문 30회, 리포트 20회.
-- Gemini 무료 등급은 입력 내용이 구글 서비스 개선에 쓰일 수 있어요. 실제 학교에 도입할 때는 유료 등급으로 바꾸는 것을 권해요.
+- 도우미 사용 제한: 학생 1명당 하루 질문 30회, 리포트 20회.
+- 기본 도우미의 답에는 `[기본 도우미]` 표시가, 리포트에는 "기본 리포트" 안내가 붙어요. AI가 만든 것처럼 보이지 않게 하려는 표시예요.
 - 무료 요금제 서버는 오래 쓰지 않으면 일시 중지될 수 있어요. 그때는 Supabase 대시보드에서 다시 켜면 돼요.

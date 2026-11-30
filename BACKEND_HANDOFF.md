@@ -10,12 +10,13 @@
   ├─ js/api.js ── supabase-js ──> Supabase PostgREST  ── public.* SQL 함수 (RPC)
   │                                (publishable key)       └─ 테이블 직접 접근 불가
   └─ js/api.js ── fetch ────────> Supabase Edge Functions (ai-chat, ai-report)
-                                     └─ service_role로 ai_* SQL 함수 호출 + Gemini API
+                                     └─ service_role로 ai_* SQL 함수 호출 + (AI 키가 있으면) Gemini API
 ```
 
-- 배포: `.github/workflows/deploy-backend.yml` (비밀값 3개: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `GEMINI_API_KEY`)
+- 배포: `.github/workflows/deploy-backend.yml` (필수 비밀값 2개: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` / 선택: `GEMINI_API_KEY`)
 - 화면 설정 `js/config.js`는 배포가 자동으로 채운다. 비어 있으면 데모 모드(localStorage).
-- API 키는 저장소 어디에도 없다. Gemini 키는 Supabase 함수 비밀값으로만 존재한다.
+- API 키는 저장소 어디에도 없다. AI 키를 쓰게 되면 Supabase 함수 비밀값으로만 둔다.
+- **현재 AI 키 없이 운영한다.** Gemini API 약관(2026-03-23 시행)이 18세 이상 사용자만 허용하고, 18세 미만이 쓰거나 쓸 가능성이 높은 서비스에 넣는 것을 금지하기 때문이다(탐로 사용자는 고등학생).
 
 ## 2. 보안 규칙 (바꿀 때 반드시 유지)
 
@@ -49,22 +50,25 @@
 
 ## 4. AI 함수 (supabase/functions)
 
-- `_shared/logic.ts`: 프롬프트, 대화 변환, 리포트 검사·규칙 기반 대체 (순수 함수)
-- `_shared/handlers.ts`: 요청 처리 (DB·Gemini는 주입받음 → 테스트 가능)
-- `_shared/deps.ts`: 실제 연결. 모델은 `GEMINI_MODEL` 비밀값으로 바꿀 수 있고 기본값은 `gemini-flash-latest`.
+- `_shared/logic.ts`: 프롬프트, 대화 변환, 리포트 검사·규칙 기반 대체, 기본 도우미 `ruleReply` (순수 함수)
+- `_shared/handlers.ts`: 요청 처리 (DB·AI는 주입받음 → 테스트 가능). `deps.gemini`가 `null`이면 기본 도우미로 답한다.
+  - 채팅: `[기본 도우미]` 표시가 붙은 규칙 답변. 직접 탐구 차단·하루 제한·대화 기록은 AI가 있을 때와 같다.
+  - 리포트: `source: 'basic'` (AI 없이 기록만으로). 화면은 "기본 리포트" 안내를 보여 준다.
+- `_shared/deps.ts`: 실제 연결. `GEMINI_API_KEY`가 없으면 `gemini: null`. 모델은 `GEMINI_MODEL` 비밀값으로 바꿀 수 있고 기본값은 `gemini-flash-latest`.
 - 최신 Gemini 모델은 temperature 등 샘플링 값을 받지 않으므로 넣지 않는다.
 - 리포트는 JSON 스키마로 받고, 형식이 틀리거나 실패하면 규칙 기반 리포트(`source: 'rule'`)로 대체한다.
+- 다른 AI로 바꿀 때: `deps.gemini` 자리에 같은 모양의 함수를 넣거나 handlers의 호출부를 바꾼다. 후보: Cloudflare Workers AI(무료 한도, Workers AI 약관에 사용자 나이 제한 없음, 단 계정은 성인이 만들어야 함). Groq·OpenRouter는 18세 이상, GitHub Models는 2026-07-30 종료.
 - `verify_jwt = false` (학생은 계정이 없고 토큰으로 인증). 함수 안에서 토큰 형식·권한을 확인한다.
 
 ## 5. 테스트 (작업 공간에서 실행한 것)
 
 - SQL 동작·권한 44개: 다른 교사 접근 차단, 테이블 직접 접근 차단, PIN 잠금·초기화, 가짜 AI 기록 무시, 직접 탐구 AI 차단, 하루 제한 등
-- AI 함수 단위 테스트 13개 + Deno 타입 검사
+- AI 함수 단위 테스트 19개(기본 도우미 6개 포함) + Deno 타입 검사
 - 서버 모드 화면 통합 36개: 로컬 Postgres에 실제 SQL을 올리고 Supabase를 흉내 낸 서버로 교사 가입 → 수행 → 다른 기기 학생 → AI → 제출 → 리포트 → 엑셀 → PIN 초기화 → 다른 교사 차단
-- 실제 Supabase·Gemini 연결은 비밀값을 넣고 배포한 뒤 확인해야 한다.
+- 실제 Supabase 연결은 비밀값을 넣고 배포한 뒤 확인해야 한다.
 
 ## 6. 이어서 할 만한 것
 
 - 교사 비밀번호 찾기(재설정 메일), 학교 이메일 도메인 제한
 - 교사 대시보드 통계 (단계별 완료율, AI 사용 분포)
-- Gemini 유료 등급 전환 (학생 글 학습 사용 방지)
+- 실제 AI 연결 (미성년자 대상 서비스를 허용하는 업체, 성인 명의 계정)
