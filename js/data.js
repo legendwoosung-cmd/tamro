@@ -84,7 +84,7 @@ window.TamroData = (function () {
 })();
 
 window.TamroMockAI = (function () {
-  const NOTE = '[데모 응답] 실제 AI는 백엔드 연결 후 동작해요.\n\n';
+  const NOTE = '[체험 모드] 정해진 규칙으로 만든 예시 응답이에요.\n\n';
 
   function firstSentence(text, max) {
     const t = String(text || '').replace(/\s+/g, ' ').trim();

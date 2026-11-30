@@ -1221,7 +1221,8 @@
 
           ${rep.source === 'ai' ? '<p class="muted small center">AI가 내 직접 탐구 기록만 근거로 만든 초안이에요. 사실과 다른 부분은 고쳐서 연습하세요.</p>' : ''}
           ${rep.source === 'rule' ? '<p class="muted small center">AI 연결이 원활하지 않아 기록을 바탕으로 기본 리포트를 만들었어요. 잠시 뒤 다시 열면 AI 리포트를 받을 수 있어요.</p>' : ''}
-          ${rep.source === 'demo' || (!rep.source && B.isDemo()) ? '<p class="muted small center">체험 모드: 질문과 대본은 기록을 바탕으로 한 규칙 기반 예시예요. 실제 서비스에서는 AI가 만들어요.</p>' : ''}
+          ${rep.source === 'basic' ? '<p class="muted small center">기본 리포트: AI 없이 내 직접 탐구 기록에서 결정과 이유를 뽑아 만들었어요. 질문에 답하며 내 말로 다듬어 보세요.</p>' : ''}
+          ${rep.source === 'demo' || (!rep.source && B.isDemo()) ? '<p class="muted small center">체험 모드: 질문과 대본은 기록을 바탕으로 한 규칙 기반 예시예요.</p>' : ''}
         </section>
       `);
       $('#printBtn').addEventListener('click', () => window.print());
