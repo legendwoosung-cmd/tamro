@@ -56,6 +56,52 @@ export function assistNeedsDraft(draft: string): boolean {
 export const ASSIST_NEED_DRAFT =
   'AI 보조 단계에서는 직접 쓴 초안이 있어야 피드백을 줄 수 있어요. 작업 칸에 먼저 내 생각을 적고 다시 요청해 주세요.';
 
+/* ---------------- 기본 도우미 (AI 키가 없을 때 규칙으로 답하기) ---------------- */
+
+export const BASIC_NOTE = '[기본 도우미] 지금은 AI 대신 정해진 규칙으로 안내해요.\n\n';
+
+function keyword(text: string): string {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  return t.length > 18 ? t.slice(0, 18) + '…' : t;
+}
+
+export function ruleReply(level: string, step: Step, message: string, draft: string): string {
+  const msg = String(message || '').trim();
+  if (level === 'assist') {
+    if (/(써\s*줘|작성해|만들어\s*줘|대신)/.test(msg)) {
+      return BASIC_NOTE + '이 단계는 AI 보조 단계라서 대신 써 드릴 수 없어요. 먼저 직접 쓴 내용을 작업 칸에 적어 주시면, 부족한 점을 질문과 조언으로 알려 드릴게요.';
+    }
+    const d = String(draft || '').trim();
+    if (assistNeedsDraft(d)) return ASSIST_NEED_DRAFT;
+    const tips: string[] = [];
+    const sentences = d.split(/[.!?。\n]+/).filter((s) => s.trim().length > 3).length;
+    if (!/(때문|왜냐하면|따라서|그래서|그러므로|므로)/.test(d)) {
+      tips.push('이유를 설명하는 연결어가 보이지 않아요. "왜 그렇게 정했는지"를 한 문장 더하면 설득력이 커져요.');
+    }
+    if (!/\d/.test(d) && /(방법|설계|결과|자료|그래프)/.test(step.title)) {
+      tips.push('숫자(횟수, 양, 기간 등)가 없어요. 구체적인 수치를 넣으면 다른 사람이 따라 할 수 있어요.');
+    }
+    if (/(방법|설계)/.test(step.title) && !/변인/.test(d)) {
+      tips.push('바꿀 변인과 고정할 변인을 나눠서 적어 보세요.');
+    }
+    if (sentences < 3) {
+      tips.push(`문장이 ${sentences}개뿐이에요. 과정이 드러나도록 단계별로 나눠 써 보세요.`);
+    }
+    if (!tips.length) {
+      tips.push('구성이 잘 잡혀 있어요. 읽는 사람이 가장 궁금해할 부분이 어디인지 생각해 보고, 그 부분을 앞쪽으로 옮겨 보세요.');
+    }
+    return BASIC_NOTE + '직접 쓴 초안을 읽고 드리는 피드백이에요.\n' +
+      tips.map((t, i) => `${i + 1}. ${t}`).join('\n') + '\n\n고친 내용은 직접 반영해 주세요.';
+  }
+  const k = keyword(msg) || step.title;
+  return BASIC_NOTE +
+    `"${k}"에 대해 이렇게 넓혀 볼 수 있어요.\n` +
+    '1. 개념: 핵심 용어의 정의를 먼저 정리하고 교과서 어느 단원과 이어지는지 찾아보세요.\n' +
+    '2. 자료: 학술 검색(RISS, KCI)이나 공공데이터포털에서 관련 키워드로 검색해 보세요.\n' +
+    '3. 질문 후보: 어떤 조건에서 결과가 달라질지 생각해 보세요.\n\n' +
+    '참고한 자료는 출처 칸에 남겨 주세요.';
+}
+
 // Gemini 응답에서 글자만 꺼내기 (생각 과정 부분은 제외)
 export function extractText(data: any): string {
   const parts = data?.candidates?.[0]?.content?.parts;
@@ -73,7 +119,7 @@ export type Report = {
   script: string;
   missing: string[];
   stats: { total: number; done: number; directTotal: number; directDone: number; aiMessages: number };
-  source: 'ai' | 'rule';
+  source: 'ai' | 'rule' | 'basic'; // rule: AI 실패로 대체, basic: AI 없이 기록만으로 만든 기본 리포트
 };
 
 const FIXED_QUESTIONS = [
@@ -119,8 +165,8 @@ export function computeStats(a: Assignment, s: Submission) {
   };
 }
 
-// AI 없이 만드는 규칙 기반 리포트 (AI 실패 시 대체용)
-export function ruleReport(a: Assignment, s: Submission): Report {
+// AI 없이 만드는 규칙 기반 리포트 (AI 키가 없거나 AI가 실패했을 때)
+export function ruleReport(a: Assignment, s: Submission, source: 'rule' | 'basic' = 'rule'): Report {
   const rec = s.steps || {};
   const direct = a.steps.filter((x) => x.aiLevel === 'direct');
   const free = a.steps.filter((x) => x.aiLevel === 'free');
@@ -141,7 +187,7 @@ export function ruleReport(a: Assignment, s: Submission): Report {
     script += `이 과정에서 AI는 ${free.map((x) => x.title).join(', ')}에 활용했고, ${pp(direct.map((x) => x.title).join(', '), '은', '는')} 직접 판단했습니다.`;
   }
   const { missing, stats } = computeStats(a, s);
-  return { decisions, questions, script: script.replace(/\s+/g, ' ').trim(), missing, stats, source: 'rule' };
+  return { decisions, questions, script: script.replace(/\s+/g, ' ').trim(), missing, stats, source };
 }
 
 export function reportPrompt(a: Assignment, s: Submission): { system: string; user: string } | null {

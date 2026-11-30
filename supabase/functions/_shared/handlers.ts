@@ -1,12 +1,13 @@
 // 탐로 AI 함수의 요청 처리 (DB·Gemini 연결은 deps로 받아서 테스트할 수 있게 함)
 import {
   ASSIST_NEED_DRAFT, REPORT_SCHEMA, UUID_RE, assistNeedsDraft, buildContents, extractText,
-  parseAiReport, reportPrompt, ruleReport, systemPrompt,
+  parseAiReport, reportPrompt, ruleReply, ruleReport, systemPrompt,
 } from './logic.ts';
 
 export type Deps = {
   rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: any; error: any }>;
-  gemini: (body: Record<string, unknown>) => Promise<any>; // Gemini generateContent 응답 JSON (실패 시 throw)
+  // Gemini generateContent 응답 JSON (실패 시 throw). AI 키가 없으면 null → 기본 도우미(규칙 기반)로 답함
+  gemini: ((body: Record<string, unknown>) => Promise<any>) | null;
   chatLimit?: number;
   reportLimit?: number;
 };
@@ -60,6 +61,8 @@ export function chatHandler(deps: Deps) {
     let failed = false;
     if (level === 'assist' && assistNeedsDraft(draft)) {
       text = ASSIST_NEED_DRAFT; // AI를 부르지 않고 안내
+    } else if (!deps.gemini) {
+      text = ruleReply(level, ctx.step, message, draft); // AI 키 없음 → 기본 도우미
     } else {
       try {
         const res = await deps.gemini({
@@ -95,7 +98,7 @@ export function reportHandler(deps: Deps) {
 
     const a = ctx.assignment, s = ctx.submission;
     const prompt = reportPrompt(a, s);
-    if (!prompt) return json(200, ruleReport(a, s)); // 직접 단계 기록이 없으면 AI 없이
+    if (!deps.gemini || !prompt) return json(200, ruleReport(a, s, 'basic')); // AI 키가 없거나 직접 단계 기록이 없으면 AI 없이
 
     try {
       const res = await deps.gemini({

@@ -1,4 +1,4 @@
-// 실제 배포 환경의 연결: Supabase(service_role) + Gemini API
+// 실제 배포 환경의 연결: Supabase(service_role) + Gemini API (GEMINI_API_KEY가 있을 때만)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import type { Deps } from './handlers.ts';
 
@@ -31,8 +31,8 @@ export function realDeps(): Deps {
       if (error) console.error('rpc error', fn, error.message);
       return { data, error };
     },
-    gemini: async (body) => {
-      if (!apiKey) throw new Error('GEMINI_API_KEY missing');
+    // AI 키가 없으면 null → 함수가 기본 도우미(규칙 기반)로 답한다
+    gemini: !apiKey ? null : async (body) => {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 30000);
       try {
