@@ -21,6 +21,7 @@
     <nav class="nav">
       <a href="#/teacher" data-nav="teacher">교사</a>
       <a href="#/join" data-nav="student">학생</a>
+      <button type="button" id="logoutBtn" class="nav-btn" hidden>로그아웃</button>
     </nav>
   </header>
 
@@ -31,9 +32,12 @@
     <span class="muted">2026 JA Company of the Year 출품작</span>
   </footer>
 
-  <!-- 순서 중요: data → api → app -->
-  <script src="js/data.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/app.js"></script>
+  <!-- 순서 중요(defer는 적힌 순서대로 실행): 설정 → 서버 연결 도구 → data → api → app
+       서버 연결 도구를 못 불러와도 데모 모드는 그대로 동작한다 -->
+  <script defer src="js/config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/data.js"></script>
+  <script defer src="js/api.js"></script>
+  <script defer src="js/app.js"></script>
 </body>
 </html>

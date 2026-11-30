@@ -6,13 +6,16 @@
  *   #/teacher/new      교사: 새 수행 양식 만들기
  *   #/teacher/edit/ID  교사: 양식 수정
  *   #/teacher/a/ID     교사: 수행 상세(입장 코드, 학생 기록)
- *   #/join?code=XXXX   학생: 입장
+ *   #/login?next=...   교사: 로그인·가입 (서버 모드)
+ *   #/join?code=XXXX   학생: 입장 (입장 코드 + 이름 + 4자리 비밀번호)
  *   #/s/ID             학생: 탐구 내비게이션
  *   #/s/ID/report      학생: 면접 대비 리포트
- * 데이터는 전부 TamroAPI(api.js)를 통해서만 읽고 쓴다.
+ *   #/try/ID(/report)  체험 모드: 소개 화면의 예시 수행 (언제나 이 기기에만 저장)
+ * 데이터는 전부 TamroAPI / TamroDemoAPI(api.js)를 통해서만 읽고 쓴다.
  */
 (function () {
   const API = window.TamroAPI;
+  const DEMO = window.TamroDemoAPI;
   const { LEVELS, TEMPLATES } = window.TamroData;
   const app = document.getElementById('app');
 
@@ -60,17 +63,6 @@
     return Promise.resolve();
   }
 
-  function store(key, value) {
-    try {
-      if (value === undefined) return localStorage.getItem(key);
-      localStorage.setItem(key, value);
-    } catch (e) {
-      store._mem = store._mem || {};
-      if (value === undefined) return store._mem[key] || null;
-      store._mem[key] = value;
-    }
-  }
-
   /* 역할 표시: 빈 원 = AI와 함께하는 단계, 찬 원 = 직접 탐구 단계.
      데이터에 없는 수준은 역할을 추측하지 않고 점선 원(미지정)으로 둔다. */
   function roleOf(level) {
@@ -104,6 +96,39 @@
     if (!ms) return '';
     const d = new Date(ms);
     return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  function fmtDateTime(ms) {
+    if (!ms) return '';
+    const d = new Date(ms), p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  // 마감일 안내: 글자로 상태를 보여 준다 (색만으로 구분하지 않음)
+  function dueInfo(due) {
+    if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return null;
+    const [y, m, d] = due.split('-').map(Number);
+    const end = new Date(y, m - 1, d);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((end - today) / 86400000);
+    const label = m + '월 ' + d + '일';
+    if (diff < 0) return { text: '마감 ' + label + ' · 마감 지남', state: 'over' };
+    if (diff === 0) return { text: '마감 ' + label + ' · 오늘 마감', state: 'soon' };
+    return { text: '마감 ' + label + ' · D-' + diff, state: diff <= 3 ? 'soon' : 'normal' };
+  }
+  function dueBadge(due) {
+    const i = dueInfo(due);
+    return i ? '<span class="due due-' + i.state + '">' + esc(i.text) + '</span>' : '';
+  }
+
+  // 교사 화면 입구: 서버 모드에서는 로그인해야 들어간다
+  function teacherGate(show) {
+    if (!API.auth.required) { show(); return; }
+    API.auth.current().then(u => {
+      if (u) show();
+      else go('#/login?next=' + encodeURIComponent(location.hash || '#/teacher'));
+    }).catch(() => go('#/login'));
   }
 
   function joinLink(code) {
@@ -152,6 +177,7 @@
             <a class="btn lg" href="#/join">학생: 입장 코드로 시작</a>
           </div>
           <button type="button" class="link-btn" id="demoBtn">예시 수행으로 바로 체험해 보기 →</button>
+          ${API.isDemo() ? '' : '<p class="muted small demo-note">체험은 로그인 없이 바로 시작하고, 기록은 이 기기에만 저장돼요.</p>'}
         </div>
         <div class="hero-art" aria-hidden="true">${routeArt()}</div>
       </section>
@@ -239,11 +265,12 @@
       </svg>`;
   }
 
+  // 체험: 서버 모드여도 이 기기에만 저장되는 예시 수행으로 들어간다
   function startDemo() {
-    API.seedDemo().then(a => {
-      store('tamro.student.' + a.id, '체험 학생');
-      go('#/s/' + a.id);
-    });
+    DEMO.seedDemo()
+      .then(a => DEMO.joinAssignment(a.code, '체험 학생', '0000'))
+      .then(r => go('#/try/' + r.assignment.id))
+      .catch(err => toast(err.message));
   }
 
   /* ---------------- 교사: 목록 ---------------- */
@@ -267,7 +294,7 @@
                 <a class="card row-card" href="#/teacher/a/${esc(a.id)}">
                   <div class="row-main">
                     <h3>${esc(a.title)}</h3>
-                    <p class="muted">${esc(a.subject || '과목 미정')} · 단계 ${a.steps.length}개 · ${fmtDate(a.createdAt)} 만듦</p>
+                    <p class="muted">${esc(a.subject || '과목 미정')} · 단계 ${a.steps.length}개 · ${fmtDate(a.createdAt)} 만듦 ${dueBadge(a.dueDate)}</p>
                     ${levelCounts(a.steps)}
                   </div>
                   <div class="row-side">
@@ -284,7 +311,7 @@
             </div>`}
         </section>
       `);
-    });
+    }).catch(err => errorView(err.message, '#/login', '로그인 화면으로'));
   }
 
   function countLevels(steps) {
@@ -496,7 +523,7 @@
             <div>
               <p class="eyebrow">${esc(a.subject || '수행평가')}</p>
               <h1>${esc(a.title)}</h1>
-              ${a.dueDate ? `<p class="muted">마감 ${esc(a.dueDate)}</p>` : ''}
+              ${a.dueDate ? `<p>${dueBadge(a.dueDate)}</p>` : ''}
             </div>
             <div class="head-actions">
               <a class="btn" href="#/teacher/edit/${esc(a.id)}">양식 수정</a>
@@ -526,8 +553,12 @@
           <div class="card">
             <div class="card-title-row">
               <h2 class="card-title">학생 기록 <span class="muted">${subs.length}명</span></h2>
-              ${API.isDemo() ? '<span class="muted small">데모 모드에서는 이 브라우저에서 진행한 학생만 보여요</span>' : ''}
+              <div class="head-actions">
+                <button type="button" class="btn" id="reloadBtn">기록 새로고침</button>
+                ${subs.length ? '<button type="button" class="btn" id="csvBtn">엑셀로 내려받기 (CSV)</button>' : ''}
+              </div>
             </div>
+            ${API.isDemo() ? '<p class="muted small">데모 모드에서는 이 브라우저에서 진행한 학생만 보여요.</p>' : ''}
             ${subs.length ? `
             <div class="table-wrap">
               <table class="tbl">
@@ -545,7 +576,10 @@
                       <td data-label="직접 단계">${dDone}/${directIds.length}</td>
                       <td data-label="AI 대화">${ai}회</td>
                       <td data-label="상태">${s.submittedAt ? '<span class="pill ok">' + CHECK + '제출</span>' : '<span class="pill">진행 중</span>'}</td>
-                      <td><button type="button" class="link-btn" data-detail="${i}" aria-expanded="false" aria-controls="detail-${i}">기록 보기</button></td>
+                      <td class="row-btns">
+                        <button type="button" class="link-btn" data-detail="${i}" aria-expanded="false" aria-controls="detail-${i}">기록 보기</button>
+                        <button type="button" class="link-btn muted-link" data-reset="${i}">비밀번호 초기화</button>
+                      </td>
                     </tr>
                     <tr class="detail-row" id="detail-${i}" hidden><td colspan="6">
                       ${a.steps.map((st, n) => {
@@ -579,7 +613,67 @@
         b.textContent = row.hidden ? '기록 보기' : '접기';
         b.setAttribute('aria-expanded', String(!row.hidden));
       }));
+      $$('[data-reset]').forEach(b => b.addEventListener('click', () => {
+        const s = subs[+b.dataset.reset];
+        if (!confirm(s.student + ' 학생의 비밀번호를 초기화할까요?\n학생은 다음에 들어올 때 같은 이름으로 새 비밀번호를 정해요. 기록은 그대로 남아요.')) return;
+        API.resetPin(a.id, s.student).then(() => toast('비밀번호를 초기화했어요')).catch(err => toast(err.message));
+      }));
+      const csvBtn = $('#csvBtn');
+      if (csvBtn) csvBtn.addEventListener('click', () => downloadCsv(a, subs));
+      $('#reloadBtn').addEventListener('click', () => {
+        const y = window.scrollY;
+        viewAssignment(id);
+        setTimeout(() => window.scrollTo(0, y), 300);
+      });
     }).catch(err => errorView(err.message, '#/teacher', '내 수행 목록으로'));
+  }
+
+  // 학생 기록을 엑셀에서 바로 열리는 CSV로 (한글이 깨지지 않도록 BOM 포함)
+  function downloadCsv(a, subs) {
+    const head = ['학생', '상태', '제출 시각', '마지막 저장', '완료 단계', '직접 탐구 완료', 'AI 질문 수'];
+    a.steps.forEach((st, i) => {
+      const n = (i + 1) + '. ' + st.title;
+      head.push(n + ' - 기록');
+      if (st.aiLevel === 'direct') head.push(n + ' - 판단 이유');
+      if (st.aiLevel === 'free') head.push(n + ' - 출처');
+    });
+    const rows = subs.map(s => {
+      const rec = s.steps || {};
+      let ai = 0;
+      Object.values(rec).forEach(r => { ai += ((r && r.aiLog) || []).filter(m => m.role === 'user').length; });
+      const direct = a.steps.filter(st => st.aiLevel === 'direct');
+      const row = [
+        s.student,
+        s.submittedAt ? '제출' : '진행 중',
+        fmtDateTime(s.submittedAt),
+        fmtDateTime(s.updatedAt || s.startedAt),
+        a.steps.filter(st => rec[st.id] && rec[st.id].done).length + '/' + a.steps.length,
+        direct.filter(st => rec[st.id] && rec[st.id].done).length + '/' + direct.length,
+        ai
+      ];
+      a.steps.forEach(st => {
+        const r = rec[st.id] || {};
+        row.push(r.content || '');
+        if (st.aiLevel === 'direct') row.push(r.reflection || '');
+        if (st.aiLevel === 'free') row.push(r.source || '');
+      });
+      return row;
+    });
+    // 엑셀이 수식으로 실행하지 않도록 =, +, -, @ 로 시작하는 칸은 앞에 ' 를 붙인다
+    const safe = v => { const t = String(v == null ? '' : v); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; };
+    const cell = v => { const t = safe(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const csv = '﻿' + [head].concat(rows).map(r => r.map(cell).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    link.href = url;
+    link.download = a.title.replace(/[\\/:*?"<>|]/g, '_') + '_학생기록_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('엑셀 파일(CSV)을 내려받았어요');
   }
 
   /* ---------------- 학생: 입장 ---------------- */
@@ -598,40 +692,145 @@
             </label>
             <label class="field">이름 또는 반·번호
               <input id="j-name" type="text" maxlength="20" placeholder="예: 2-6 13번" autocomplete="off">
-              <span class="hint">실명 대신 반·번호나 별명을 써도 돼요. 같은 이름으로 들어오면 이어서 할 수 있어요.</span>
+              <span class="hint">실명 대신 반·번호나 별명을 써도 돼요.</span>
             </label>
-            <button class="btn primary lg" type="submit">시작하기</button>
+            <label class="field">비밀번호 4자리
+              <input id="j-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="숫자 4자리" class="pin-input">
+              <span class="hint">처음 들어오면 지금 입력한 4자리가 내 비밀번호가 돼요. 다음에 이어서 할 때 같은 이름과 비밀번호를 입력해요.</span>
+            </label>
+            <p class="form-error" id="joinError" role="alert" hidden></p>
+            <button class="btn primary lg" type="submit" id="joinBtn">시작하기</button>
           </form>
         </div>
       </section>
     `);
     $(query.code ? '#j-name' : '#j-code').focus();
+    $('#j-pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
     $('#joinForm').addEventListener('submit', e => {
       e.preventDefault();
+      const errEl = $('#joinError');
+      const showErr = msg => { errEl.textContent = msg; errEl.hidden = false; };
+      errEl.hidden = true;
       const code = $('#j-code').value.trim();
       const name = $('#j-name').value.trim();
-      if (code.length !== 6) { toast('입장 코드 6자리를 입력해 주세요'); return; }
-      if (!name) { toast('이름 또는 반·번호를 입력해 주세요'); return; }
-      API.getAssignmentByCode(code).then(a => {
-        store('tamro.student.' + a.id, name);
-        go('#/s/' + a.id);
-      }).catch(err => toast(err.message));
+      const pin = $('#j-pin').value.trim();
+      if (code.length !== 6) { showErr('입장 코드 6자리를 입력해 주세요.'); $('#j-code').focus(); return; }
+      if (!name) { showErr('이름 또는 반·번호를 입력해 주세요.'); $('#j-name').focus(); return; }
+      if (!/^\d{4}$/.test(pin)) { showErr('비밀번호는 숫자 4자리예요.'); $('#j-pin').focus(); return; }
+      const btn = $('#joinBtn');
+      btn.disabled = true;
+      btn.textContent = '확인하는 중…';
+      API.joinAssignment(code, name, pin)
+        .then(r => go('#/s/' + r.assignment.id))
+        .catch(err => {
+          showErr(err.message);
+          btn.disabled = false;
+          btn.textContent = '시작하기';
+        });
     });
+  }
+
+  /* ---------------- 교사: 로그인 (서버 모드) ---------------- */
+
+  function viewLogin(query) {
+    setNav('teacher');
+    const next = query.next && query.next.indexOf('#/') === 0 ? query.next : '#/teacher';
+    if (!API.auth.required) { go(next); return; }
+    let mode = query.mode === 'up' ? 'up' : 'in';
+    render(`
+      <section class="page narrow">
+        <div class="card join">
+          <p class="eyebrow">교사</p>
+          <h1 id="loginTitle"></h1>
+          <p class="muted">수행 양식을 만들고 학생 기록을 보려면 로그인해요. 학생은 로그인 없이 <a href="#/join">입장 코드</a>로 들어와요.</p>
+          <div class="level-choice" role="group" aria-label="로그인 또는 가입">
+            <button type="button" class="choice" data-mode="in">로그인</button>
+            <button type="button" class="choice" data-mode="up">처음이에요 (가입)</button>
+          </div>
+          <form id="loginForm" class="stack" novalidate>
+            <label class="field">이메일
+              <input id="l-email" type="email" autocomplete="email" placeholder="teacher@school.kr">
+            </label>
+            <label class="field">비밀번호
+              <input id="l-pw" type="password" minlength="6">
+              <span class="hint">6자 이상</span>
+            </label>
+            <p class="form-error" id="loginError" role="alert" hidden></p>
+            <p class="form-ok" id="loginOk" role="status" hidden></p>
+            <button class="btn primary lg" type="submit" id="loginBtn"></button>
+          </form>
+        </div>
+      </section>
+    `);
+    function setMode(m) {
+      mode = m;
+      $('#loginTitle').textContent = m === 'up' ? '교사 가입' : '교사 로그인';
+      $('#loginBtn').textContent = m === 'up' ? '가입하고 시작하기' : '로그인';
+      $('#l-pw').setAttribute('autocomplete', m === 'up' ? 'new-password' : 'current-password');
+      $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+      $('#loginError').hidden = true;
+    }
+    $$('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    setMode(mode);
+    $('#l-email').focus();
+    $('#loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const errEl = $('#loginError'), okEl = $('#loginOk'), btn = $('#loginBtn');
+      const showErr = msg => { errEl.textContent = msg; errEl.hidden = false; };
+      errEl.hidden = true; okEl.hidden = true;
+      const email = $('#l-email').value.trim();
+      const pw = $('#l-pw').value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showErr('이메일 주소를 다시 확인해 주세요.'); $('#l-email').focus(); return; }
+      if (pw.length < 6) { showErr('비밀번호는 6자 이상이어야 해요.'); $('#l-pw').focus(); return; }
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '확인하는 중…';
+      const p = mode === 'up' ? API.auth.signUp(email, pw) : API.auth.signIn(email, pw);
+      p.then(r => {
+        if (r && r.needConfirm) {
+          okEl.textContent = '가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 여기서 로그인해 주세요.';
+          okEl.hidden = false;
+          setMode('in');
+          btn.disabled = false;
+          return;
+        }
+        refreshAuthNav();
+        go(next);
+      }).catch(err => {
+        showErr(err.message);
+        btn.disabled = false;
+        btn.textContent = label;
+      });
+    });
+  }
+
+  // 상단 메뉴의 로그아웃 버튼 (서버 모드에서 교사가 로그인했을 때만)
+  function refreshAuthNav() {
+    const btn = document.getElementById('logoutBtn');
+    if (!btn) return;
+    if (!API.auth.required) { btn.hidden = true; return; }
+    API.auth.current().then(u => { btn.hidden = !u; }).catch(() => { btn.hidden = true; });
   }
 
   /* ---------------- 학생: 탐구 내비게이션 ---------------- */
 
-  function viewNavigator(id, query) {
-    setNav('student');
-    const student = store('tamro.student.' + id);
-    if (!student) {
-      API.getAssignment(id)
-        .then(a => go('#/join?code=' + a.code))
-        .catch(err => errorView(err.message));
+  // ctx.B: 데이터 계층 (TamroAPI 또는 체험용 TamroDemoAPI), ctx.base: 주소 앞부분 ('#/s/' 또는 '#/try/')
+  function studentFail(err, ctx) {
+    if (err && err.needJoin) {
+      if (ctx.base === '#/try/') { go('#/'); return; }
+      go('#/join' + (err.code ? '?code=' + encodeURIComponent(err.code) : ''));
       return;
     }
+    errorView(err.message, '#/join', '입장 화면으로');
+  }
 
-    Promise.all([API.getAssignment(id), API.getSubmission(id, student)]).then(([a, sub]) => {
+  function viewNavigator(id, query, ctx) {
+    setNav('student');
+    const B = ctx.B;
+    const trying = ctx.base === '#/try/';
+
+    B.getStudentSession(id).then(({ assignment: a, submission: sub }) => {
+      const student = sub.student;
       const steps = a.steps;
       let cur = Math.min(Math.max(parseInt(query.step || '', 10) || firstOpen(), 1), steps.length) - 1;
       let saveTimer = null;
@@ -647,19 +846,27 @@
       function doneCount() {
         return steps.filter(s => sub.steps[s.id] && sub.steps[s.id].done).length;
       }
+      // 저장: 실패하면 화면에 알리고, 입장 정보가 만료됐으면 다시 입장하게 한다
       function persist(showMsg) {
         clearTimeout(saveTimer);
-        return API.saveSubmission(sub).then(() => {
+        return B.saveSubmission(sub).then(saved => {
+          if (saved && saved.updatedAt) sub.updatedAt = saved.updatedAt;
+          if (saved && saved.submittedAt) sub.submittedAt = saved.submittedAt;
           const el = $('#saveState');
           if (el) el.textContent = '저장됨 ' + new Date().toTimeString().slice(0, 5);
           if (showMsg) toast('저장했어요');
+        }, err => {
+          const el = $('#saveState');
+          if (el) el.textContent = '저장 실패 · 다시 시도해 주세요';
+          if (err && err.needJoin) { toast(err.message); studentFail(err, ctx); }
+          throw err;
         });
       }
       function persistSoon() {
         const el = $('#saveState');
         if (el) el.textContent = '저장 중…';
         clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => persist(false), 700);
+        saveTimer = setTimeout(() => persist(false).catch(() => {}), 700);
       }
 
       render(`
@@ -668,14 +875,15 @@
             <div class="side-head">
               <p class="eyebrow">${esc(a.subject || '수행평가')}</p>
               <h2>${esc(a.title)}</h2>
-              <p class="muted small">${esc(student)} 님</p>
+              <p class="muted small">${esc(student)} 님${trying && !API.isDemo() ? ' · 체험 모드 (이 기기에만 저장)' : ''}</p>
+              ${a.dueDate ? `<p class="side-due">${dueBadge(a.dueDate)}</p>` : ''}
               <div class="progress"><div class="bar" id="progBar"></div></div>
               <p class="muted small" id="progText"></p>
             </div>
             <nav aria-label="탐구 단계">
               <ol class="route" id="stepList"></ol>
             </nav>
-            <a class="btn ghost full" href="#/s/${esc(a.id)}/report">면접 리포트 미리보기</a>
+            <a class="btn ghost full" href="${ctx.base}${esc(a.id)}/report">면접 리포트 미리보기</a>
           </aside>
           <div class="workspace" id="workspace"></div>
           <p id="stepLive" class="sr-only" aria-live="polite"></p>
@@ -786,7 +994,7 @@
             ${allDone ? `
             <div class="submit-box">
               ${sub.submittedAt
-                ? `<p><b>제출 완료</b> · ${fmtDate(sub.submittedAt)}. 수정한 내용은 자동 저장돼요.</p><a class="btn primary" href="#/s/${esc(a.id)}/report">면접 리포트 보기</a>`
+                ? `<p><b>제출 완료</b> · ${fmtDate(sub.submittedAt)}. 수정한 내용은 자동 저장돼요.</p><a class="btn primary" href="${ctx.base}${esc(a.id)}/report">면접 리포트 보기</a>`
                 : `<p>모든 단계를 마쳤어요. 제출하면 면접 대비 리포트를 받을 수 있어요.</p><button class="btn primary lg" id="submitBtn">제출하고 면접 리포트 받기</button>`}
             </div>` : ''}
           </div>
@@ -799,7 +1007,7 @@
               <h2 class="card-title">AI 도우미 ${levelBadge(s.aiLevel, true)}</h2>
               <p class="muted small">${s.aiLevel === 'assist' ? '작업 칸에 먼저 쓴 뒤 "피드백 받기"를 눌러요. AI는 대신 써 주지 않아요.' : '궁금한 점을 물어보세요. 대화는 선생님께 기록으로 공유돼요.'}</p>
               <div class="chat" id="chatLog" aria-live="polite">
-                ${(r.aiLog || []).map(m => `<div class="msg ${m.role}">${nl2br(m.text)}</div>`).join('') || '<p class="muted small chat-empty">아직 대화가 없어요.</p>'}
+                ${(r.aiLog || []).map(m => `<div class="msg ${m.role === 'user' ? 'user' : 'ai'}${m.error ? ' err' : ''}">${nl2br(m.text)}</div>`).join('') || '<p class="muted small chat-empty">아직 대화가 없어요.</p>'}
               </div>
               <form class="chat-form" id="chatForm">
                 <input id="chatInput" type="text" autocomplete="off" placeholder="${s.aiLevel === 'assist' ? '예: 내 방법에서 부족한 점이 뭘까?' : '예: 페로브스카이트가 습기에 약한 이유를 알려줘'}">
@@ -851,35 +1059,50 @@
 
         const submitBtn = $('#submitBtn');
         if (submitBtn) submitBtn.addEventListener('click', () => {
+          submitBtn.disabled = true;
+          submitBtn.textContent = '제출하는 중…';
           persist(false)
-            .then(() => API.submit(a.id, student))
-            .then(() => go('#/s/' + a.id + '/report'));
+            .then(() => B.submit(a.id))
+            .then(() => go(ctx.base + a.id + '/report'))
+            .catch(err => {
+              toast(err.message);
+              submitBtn.disabled = false;
+              submitBtn.textContent = '제출하고 면접 리포트 받기';
+            });
         });
 
         const chatForm = $('#chatForm');
         if (chatForm) chatForm.addEventListener('submit', e => {
           e.preventDefault();
           const input = $('#chatInput');
+          const sendBtn = $('button[type="submit"]', chatForm);
           const text = input.value.trim();
-          if (!text) return;
+          if (!text || sendBtn.disabled) return;
           r.aiLog = r.aiLog || [];
           r.aiLog.push({ role: 'user', text, at: Date.now() });
           input.value = '';
+          sendBtn.disabled = true;
           const log = $('#chatLog');
           const empty = $('.chat-empty', log);
           if (empty) empty.remove();
           log.insertAdjacentHTML('beforeend', '<div class="msg user">' + nl2br(text) + '</div><div class="msg ai typing">생각하는 중…</div>');
           log.scrollTop = log.scrollHeight;
-          persist(false);
-          API.aiChat({ assignment: a, step: s, mode: s.aiLevel, message: text, draft: r.content }).then(res => {
+          // 서버 모드에서는 AI 대화를 서버가 기록한다. 초안은 최신 내용을 함께 보낸다.
+          persist(false).catch(() => {});
+          B.aiChat({ assignment: a, step: s, mode: s.aiLevel, message: text, draft: r.content }).then(res => {
             r.aiLog.push({ role: 'ai', text: res.text, at: Date.now() });
-            persist(false);
+            if (B.isDemo()) persist(false).catch(() => {});
             const typing = $('.typing', log);
             if (typing) { typing.classList.remove('typing'); typing.innerHTML = nl2br(res.text); }
-            log.scrollTop = log.scrollHeight;
-          }).catch(() => {
+          }).catch(err => {
+            const msg = (err && err.message) || 'AI 응답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+            r.aiLog.push({ role: 'ai', text: msg, at: Date.now(), error: true });
             const typing = $('.typing', log);
-            if (typing) { typing.classList.remove('typing'); typing.textContent = 'AI 응답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
+            if (typing) { typing.classList.remove('typing'); typing.classList.add('err'); typing.textContent = msg; }
+            if (err && err.needJoin) studentFail(err, ctx);
+          }).then(() => {
+            sendBtn.disabled = false;
+            log.scrollTop = log.scrollHeight;
           });
         });
       }
@@ -919,20 +1142,21 @@
       }
 
       drawAll({ initial: true });
-    }).catch(err => errorView(err.message, '#/join', '입장 화면으로'));
+    }).catch(err => studentFail(err, ctx));
   }
 
   /* ---------------- 학생: 면접 리포트 ---------------- */
 
-  function viewReport(id) {
+  function viewReport(id, ctx) {
     setNav('student');
-    const student = store('tamro.student.' + id);
-    if (!student) { go('#/join'); return; }
-    let assignment, submission;
-    Promise.all([API.getAssignment(id), API.getSubmission(id, student)]).then(([a, sub]) => {
-      assignment = a; submission = sub;
-      render('<section class="page narrow"><div class="card empty"><p class="muted">리포트를 만드는 중이에요…</p></div></section>');
-      return API.generateReport({ assignment: a, submission: sub });
+    const B = ctx.B;
+    let assignment, submission, student;
+    B.getStudentSession(id).then(({ assignment: a, submission: sub }) => {
+      assignment = a; submission = sub; student = sub.student;
+      render('<section class="page narrow"><div class="card empty" role="status"><p class="muted">' +
+        (B.isDemo() ? '리포트를 만드는 중이에요…' : 'AI가 내 기록을 읽고 리포트를 만드는 중이에요. 10초쯤 걸려요…') +
+        '</p></div></section>');
+      return B.generateReport({ assignment: a, submission: sub });
     }).then(rep => {
       const a = assignment, st = rep.stats;
       const seconds = Math.round(rep.script.length / 5);
@@ -945,7 +1169,7 @@
               <p class="muted">${esc(student)} · ${submission.submittedAt ? fmtDate(submission.submittedAt) + ' 제출' : '아직 제출 전 (미리보기)'}</p>
             </div>
             <div class="head-actions no-print">
-              <a class="btn" href="#/s/${esc(a.id)}">탐구로 돌아가기</a>
+              <a class="btn" href="${ctx.base}${esc(a.id)}">탐구로 돌아가기</a>
               <button class="btn primary" id="printBtn">인쇄 · PDF 저장</button>
             </div>
           </div>
@@ -995,12 +1219,14 @@
             <p class="muted small">내 말투로 고쳐 읽어 보세요. 300자 안팎이 1분 분량이에요.</p>
           </div>
 
-          ${API.isDemo() ? '<p class="muted small center">데모 모드: 질문과 대본은 기록을 바탕으로 한 규칙 기반 예시예요. AI 연결 후 더 자연스럽게 만들어져요.</p>' : ''}
+          ${rep.source === 'ai' ? '<p class="muted small center">AI가 내 직접 탐구 기록만 근거로 만든 초안이에요. 사실과 다른 부분은 고쳐서 연습하세요.</p>' : ''}
+          ${rep.source === 'rule' ? '<p class="muted small center">AI 연결이 원활하지 않아 기록을 바탕으로 기본 리포트를 만들었어요. 잠시 뒤 다시 열면 AI 리포트를 받을 수 있어요.</p>' : ''}
+          ${rep.source === 'demo' || (!rep.source && B.isDemo()) ? '<p class="muted small center">체험 모드: 질문과 대본은 기록을 바탕으로 한 규칙 기반 예시예요. 실제 서비스에서는 AI가 만들어요.</p>' : ''}
         </section>
       `);
       $('#printBtn').addEventListener('click', () => window.print());
       $('#copyScript').addEventListener('click', () => copyText(rep.script));
-    }).catch(err => errorView(err.message, '#/join', '입장 화면으로'));
+    }).catch(err => studentFail(err, ctx));
   }
 
   /* ---------------- 라우터 ---------------- */
@@ -1016,16 +1242,18 @@
     const parts = path.split('/').filter(Boolean);
 
     if (parts.length === 0) return viewHome();
+    if (parts[0] === 'login') return viewLogin(query);
     if (parts[0] === 'teacher') {
-      if (parts.length === 1) return viewTeacherHome();
-      if (parts[1] === 'new') return viewBuilder(null);
-      if (parts[1] === 'edit' && parts[2]) return viewBuilder(parts[2]);
-      if (parts[1] === 'a' && parts[2]) return viewAssignment(parts[2]);
+      if (parts.length === 1) return teacherGate(() => viewTeacherHome());
+      if (parts[1] === 'new') return teacherGate(() => viewBuilder(null));
+      if (parts[1] === 'edit' && parts[2]) return teacherGate(() => viewBuilder(parts[2]));
+      if (parts[1] === 'a' && parts[2]) return teacherGate(() => viewAssignment(parts[2]));
     }
     if (parts[0] === 'join') return viewJoin(query);
-    if (parts[0] === 's' && parts[1]) {
-      if (parts[2] === 'report') return viewReport(parts[1]);
-      return viewNavigator(parts[1], query);
+    if ((parts[0] === 's' || parts[0] === 'try') && parts[1]) {
+      const ctx = parts[0] === 's' ? { B: API, base: '#/s/' } : { B: DEMO, base: '#/try/' };
+      if (parts[2] === 'report') return viewReport(parts[1], ctx);
+      return viewNavigator(parts[1], query, ctx);
     }
     errorView('없는 페이지예요.');
   }
@@ -1035,5 +1263,12 @@
   // 데모 배너는 HTML에서 처음부터 보이게 두고(레이아웃 이동 방지), 서버 연결 시에만 숨긴다
   const banner = document.getElementById('demoBanner');
   if (banner) banner.hidden = !API.isDemo();
+
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) logoutBtn.addEventListener('click', () => {
+    API.auth.signOut().then(() => { refreshAuthNav(); toast('로그아웃했어요'); go('#/'); });
+  });
+  API.auth.onChange(() => refreshAuthNav());
+  refreshAuthNav();
   route();
 })();
