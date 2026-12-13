@@ -207,7 +207,11 @@
               <li>과목마다 수행이 쌓이면 AI에 맡기고, 결과물만 남아요.</li>
               <li>면접에서 “왜 그렇게 했나요?”라는 질문에 내 탐구를 설명하지 못해요.</li>
               <li>선생님은 AI를 어디에 얼마나 썼는지 확인할 방법이 없어요.</li>
-            </ul>`, '')}
+            </ul>`,
+            `<div class="photo-card">
+              <img src="${unsplash('1652127691413-6cb8c0304aba', 900)}" alt="벤치에 앉아 책을 읽는 로봇" loading="lazy" decoding="async">
+              <p>읽기도 쓰기도 AI가 대신할 수 있게 됐어요</p>
+            </div>`)}
           ${station('free', levelBadge('free'), esc(LEVELS.free.title),
             `<p>주제 정하기, 자료 찾기처럼 AI가 도움이 되는 단계예요. 도우미와 나눈 대화는 선생님께 기록으로 남고, 찾은 자료는 출처 칸에 적어요.</p>`,
             `<div class="mock-chat">
@@ -282,6 +286,7 @@
   // 첫 화면 사진: Unsplash 라이선스(무료 사용) 국내 사진. 출처는 첫 화면 맨 아래에 적는다
   const unsplash = (id, w) => 'https://images.unsplash.com/photo-' + id + '?w=' + w + '&q=70&auto=format';
   const PHOTO_CREDITS = '<a href="https://unsplash.com/@ukill" target="_blank" rel="noopener">Kim Ukill</a>(서울의 학교 복도)'
+    + ', <a href="https://unsplash.com/@santesson89" target="_blank" rel="noopener">Andrea De Santis</a>(서울)'
     + ' — Unsplash';
 
   // 서울의 실제 학교 복도 바닥에 탐로의 길을 그린다.

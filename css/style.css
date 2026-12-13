@@ -961,3 +961,12 @@ body.app-canvas .footer { margin-top: var(--s-12); }
   .hero-photo .hero { min-height: 0; padding-top: 8px; padding-bottom: 56px; }
 }
 @media print { .hero-photo, .photo-credit { display: none; } }
+
+/* 8. 출발 정거장 사진 카드 (살짝 기울인 사진) */
+.st-start { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.st-mock .photo-card { padding: 12px 12px 14px; }
+.photo-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: var(--fill); }
+.photo-card p { margin: 10px 4px 0; font-size: .875rem; color: var(--text-muted); }
+.st-start .st-mock > div { rotate: 1.8deg; }
+@media (hover: hover) { .st-start .st-mock > div:hover { rotate: 0deg; } }
+@media (max-width: 900px) { .st-start { grid-template-columns: minmax(0, 1fr); } }
