@@ -52,6 +52,8 @@
 
 /* ---------- 기본 ---------- */
 * { box-sizing: border-box; }
+/* hidden 속성은 어떤 display 규칙보다 우선 (예: .nav-btn의 inline-flex가 로그아웃 버튼 숨김을 덮던 문제) */
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body {
