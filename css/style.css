@@ -1192,3 +1192,22 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 /* 11. 사진 교체: 세로 교실 사진은 책상·창문이 보이게 자르기 */
 .hx-slide:first-of-type img, .hx-role:first-of-type img { object-position: center 68%; }
 .hx-banner-img { object-position: center 60%; height: 0; min-height: 100%; } /* 세로 사진이 배너 높이를 늘리지 않게 */
+
+/* 12. 소개 영상 구역 (첫 화면 중간) */
+.hx-video { background: var(--hx-bg); padding: 104px 24px 104px; }
+.hx-video-in { max-width: 1120px; margin: 0 auto; }
+.hx-video-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px 40px; align-items: end; margin-bottom: 32px; }
+.hx-video-head .hx-eyebrow { grid-column: 1 / -1; margin: 0; }
+.hx-video h2 { margin: 0; color: #fff; font-size: clamp(1.875rem, 3.6vw, 2.75rem); font-weight: 800; }
+.hx-video-head p:last-child { margin: 0; color: var(--hx-muted); font-size: .9375rem; line-height: 1.7; }
+.hx-video-frame {
+  position: relative; border-radius: 24px; overflow: hidden; background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 30px 80px -20px color-mix(in srgb, var(--hx-acc-2) 55%, transparent);
+}
+.hx-video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.hx-video-frame a { color: #fff; }
+@media (max-width: 900px) {
+  .hx-video { padding: 80px 16px; }
+  .hx-video-head { grid-template-columns: minmax(0, 1fr); }
+  .hx-video-frame { border-radius: 18px; }
+}

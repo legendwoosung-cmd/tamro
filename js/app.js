@@ -235,6 +235,22 @@
         </div>
       </section>
 
+      <section class="hx-video" aria-labelledby="hxVideoT">
+        <div class="hx-video-in">
+          <div class="hx-video-head">
+            <p class="hx-eyebrow dark">Brand Film</p>
+            <h2 id="hxVideoT">70초로 보는 탐로</h2>
+            <p>수행평가를 AI에 맡긴 학생이 면접에서 “왜 그렇게 했나요?”라는 질문을 받기까지, 그리고 탐로가 그 길을 어떻게 바꾸는지 담았어요.</p>
+          </div>
+          <div class="hx-video-frame">
+            <video controls playsinline preload="metadata" poster="assets/video/tamro-poster.jpg" aria-label="탐로 소개 영상 (70초)">
+              <source src="assets/video/tamro.mp4" type="video/mp4">
+              영상을 재생할 수 없는 브라우저예요. <a href="assets/video/tamro.mp4">영상 파일로 보기</a>
+            </video>
+          </div>
+        </div>
+      </section>
+
       <section class="hx-banner-wrap">
         <div class="hx-banner">
           <div class="hx-banner-text">
