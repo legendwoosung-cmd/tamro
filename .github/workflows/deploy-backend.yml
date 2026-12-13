@@ -50,10 +50,12 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.check.outputs.ready == 'true'
 
-      - uses: supabase/setup-cli@v1
+      # supabase/setup-cli의 'latest'는 GitHub API 호출 한도에 자주 걸려서 npm으로 설치한다
+      - name: Supabase CLI 설치
         if: steps.check.outputs.ready == 'true'
-        with:
-          version: latest
+        run: |
+          npm install -g supabase@latest
+          supabase --version
 
       - name: 1) DB 구조 적용
         if: steps.check.outputs.ready == 'true'
