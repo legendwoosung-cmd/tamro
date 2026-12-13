@@ -857,3 +857,23 @@ body.app-canvas .footer { margin-top: var(--s-12); }
   .home-route-title { margin-bottom: 48px; }
   .role-col { padding: 28px; }
 }
+
+/* 4. 다음 단계 안내를 버튼줄 안으로 (컴퓨터: 버튼 아래 줄)
+   휴대폰: 안내 + 이전/완료를 화면 아래 한 줄로 고정 — 한 화면에 한 가지 행동 */
+.next-hint { order: 10; flex-basis: 100%; margin: var(--s-1) 0 0; }
+#doneBtn { gap: 0; } /* 버튼 글자가 두 조각(짧은 이름 + 긴 이름)이라 사이 간격을 없앤다 */
+@media (max-width: 900px) {
+  .step-actions {
+    position: sticky; bottom: 0; z-index: 5;
+    margin: var(--s-4) -22px -22px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px);
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    box-shadow: 0 -1px 0 var(--line);
+  }
+  .step-actions .next-hint { order: -1; margin: 0 0 var(--s-1); }
+  .step-actions .spacer, .step-actions .pill.ok { display: none; }
+  .step-actions #prevBtn { flex: none; min-height: 56px; padding: 0 18px; }
+  .step-actions #doneBtn { flex: 1; min-height: 56px; font-size: 1.0625rem; border-radius: 16px; }
+  .dl-long { display: none; }
+  body:has(.step-actions) #toast { bottom: calc(132px + env(safe-area-inset-bottom)); }
+}
