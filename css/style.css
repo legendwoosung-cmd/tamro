@@ -635,7 +635,9 @@ main:focus { outline: none; }
   .page { padding-top: var(--s-6); }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .span2 { grid-column: auto; }
-  .stats { grid-template-columns: minmax(0, 1fr); }
+  .stats { gap: var(--s-2); }
+  .stats .stat { padding: var(--s-3) var(--s-2); }
+  .stats .stat-num { font-size: 1.375rem; }
   .row-card { flex-direction: column; align-items: flex-start; }
   .row-side { align-items: flex-start; }
   .big-code { font-size: 2rem; letter-spacing: .18em; }
@@ -670,4 +672,10 @@ main:focus { outline: none; }
   .card, .stat { break-inside: avoid; }
   .page { padding: 0; }
   .page-head { border-bottom: 0; }
+  @page { margin: 14mm; }
+  .report .card, .report .stat { border-color: #C9CFDD; }
+  .report .card { padding: 14px 18px; margin-bottom: 10px; break-inside: auto; }
+  .report li { break-inside: avoid; }
+  .my-route { break-inside: avoid; }
+  a[href]::after { content: none !important; }
 }
