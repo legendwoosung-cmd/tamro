@@ -75,6 +75,10 @@
       mode: 'demo',
       isDemo: () => true,
       stats: () => Promise.resolve({ total: 16, offline: 16 }),
+      payReady: () => false,
+      tossClientKey: () => '',
+      payCreate: () => Promise.reject(new Error('결제는 서버에 연결된 사이트에서만 할 수 있어요.')),
+      payConfirm: () => Promise.reject(new Error('결제는 서버에 연결된 사이트에서만 할 수 있어요.')),
 
       auth: {
         required: false,
@@ -322,6 +326,11 @@
         const d = await rpc('public_stats');
         return { total: (d.offline || 0) + (d.teachers || 0) + (d.students || 0), offline: d.offline || 0 };
       },
+      // 이용권 결제(토스페이먼츠): 가격은 서버(pay_create)가 정하고, 승인은 서버 함수(pay-confirm)가 한다
+      payReady: () => /^(test|live)_ck_/.test(cfg.tossClientKey || ''),
+      tossClientKey: () => cfg.tossClientKey || '',
+      payCreate: (plan, buyer) => rpc('pay_create', { p_plan: plan, p_buyer: buyer }),
+      payConfirm: q => callFunction('pay-confirm', q),
 
       auth: {
         required: true,

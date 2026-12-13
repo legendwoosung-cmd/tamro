@@ -7,3 +7,7 @@ verify_jwt = false
 
 [functions.ai-report]
 verify_jwt = false
+
+# 결제 승인: 로그인 없이 결제한 사람도 돌아와 승인받아야 하므로 JWT 검사는 끄고, 함수 안에서 주문·금액을 확인한다
+[functions.pay-confirm]
+verify_jwt = false

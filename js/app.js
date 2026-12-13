@@ -361,6 +361,26 @@
         </div>
       </section>
 
+      <section class="hx-plans" aria-labelledby="hxPlans">
+        <div class="hx-wrap">
+          <div class="hx-plans-head">
+            <p class="hx-eyebrow">Pricing</p>
+            <h2 id="hxPlans">한 번 결제하고 계속 쓰는 이용권</h2>
+            <p>대회 기간에는 결제하지 않아도 모든 기능을 써 볼 수 있어요. 지금 결제는 돈이 빠져나가지 않는 테스트 결제예요.</p>
+          </div>
+          <div class="hx-plan-list">
+            ${['student', 'teacher'].map(k => `
+            <article class="hx-plan${k === 'teacher' ? ' hot' : ''}">
+              <p class="hx-plan-k">${PLANS[k].who}</p>
+              <p class="hx-plan-p">${PLANS[k].price.toLocaleString('ko-KR')}<span>원</span></p>
+              <p class="hx-plan-s">평생 이용권 · 한 번 결제</p>
+              <ul>${PLANS[k].items.map(t => '<li>' + t + '</li>').join('')}</ul>
+              <a class="hx-buy" href="#/pricing/${k}">${PLANS[k].who} 이용권 구매하기<span class="plus" aria-hidden="true">+</span></a>
+            </article>`).join('')}
+          </div>
+        </div>
+      </section>
+
       <section class="hx-roles" aria-labelledby="hxRoles">
         <div class="hx-roles-in">
           <div class="hx-roles-head">
@@ -397,6 +417,140 @@
   }
 
   // 사진 슬라이드: 5초마다 넘김(멈춤 버튼 있음, 움직임 줄이기 설정이면 자동 넘김 없음) + 체험 버튼들
+  /* ---------------- 이용권 결제 (토스페이먼츠, 지금은 테스트 결제) ---------------- */
+  const PLANS = {
+    student: { who: '학생', name: '탐로 학생 이용권', price: 9900,
+      items: ['단계별 내비게이션과 AI 도우미 기록', '직접 탐구 단계의 판단 이유 기록', '면접 대비 리포트 · PDF 저장'] },
+    teacher: { who: '선생님', name: '탐로 선생님 이용권', price: 19900,
+      items: ['수행 양식 만들기 · 입장 코드', '단계마다 AI 사용 수준 설정', '반 전체 현황 · 엑셀 내려받기'] }
+  };
+  const won = n => Number(n).toLocaleString('ko-KR') + '원';
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector('script[src="' + src + '"]')) return resolve();
+      const el = document.createElement('script');
+      el.src = src; el.onload = resolve;
+      el.onerror = () => reject(new Error('결제창을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
+      document.head.appendChild(el);
+    });
+  }
+
+  function viewPricing(preset) {
+    setNav('pricing');
+    const ready = API.payReady ? API.payReady() : false;
+    let plan = preset === 'teacher' ? 'teacher' : 'student';
+    const opt = k => `
+        <label class="plan-opt">
+          <input type="radio" name="plan" value="${k}"${k === plan ? ' checked' : ''}>
+          <span class="po-body">
+            <span class="po-who">${PLANS[k].who}</span>
+            <span class="po-price">${won(PLANS[k].price)}</span>
+            <span class="po-sub">평생 이용권 · 한 번 결제</span>
+            <span class="po-items">${PLANS[k].items.map(t => '<span>' + t + '</span>').join('')}</span>
+          </span>
+        </label>`;
+    render(`
+      <section class="page narrow pricing">
+        <header class="page-head">
+          <p class="eyebrow">이용권</p>
+          <h1>한 번 결제하고 계속 쓰는 탐로 이용권</h1>
+          <p class="muted">대회 기간에는 결제하지 않아도 모든 기능을 써 볼 수 있어요. 이용권은 탐로를 계속 쓰고 응원하는 방법이에요.</p>
+        </header>
+        <fieldset class="plan-pick">
+          <legend class="sr-only">이용권 종류</legend>
+          ${opt('student')}${opt('teacher')}
+        </fieldset>
+        <div class="card pay-box">
+          <label class="field"><span>구매자 이름</span>
+            <input id="payName" maxlength="30" autocomplete="name" placeholder="예: 2-8 김탐로">
+          </label>
+          <p class="pay-test">${ready
+            ? '지금은 <b>테스트 결제</b>예요. 결제창은 실제처럼 열리지만 돈은 빠져나가지 않아요.'
+            : '결제 연결을 준비하고 있어요. 연결되면 바로 테스트 결제를 해 볼 수 있어요.'}</p>
+          <button type="button" class="btn primary lg" id="payBtn"${ready ? '' : ' disabled'}></button>
+          <p class="muted small">결제는 토스페이먼츠가 처리하고, 탐로는 카드 정보를 저장하지 않아요.</p>
+        </div>
+      </section>`);
+    const btn = $('#payBtn');
+    const label = () => { btn.textContent = ready ? won(PLANS[plan].price) + ' 결제하기' : '결제 연결 준비 중'; };
+    label();
+    $$('input[name="plan"]').forEach(r => r.addEventListener('change', () => { plan = r.value; label(); }));
+    btn.addEventListener('click', async () => {
+      const name = $('#payName').value.trim();
+      if (!name) { toast('구매자 이름을 적어 주세요'); $('#payName').focus(); return; }
+      btn.disabled = true; btn.textContent = '결제창을 여는 중…';
+      try {
+        const o = await API.payCreate(plan, name);
+        await loadScript('https://js.tosspayments.com/v2/standard');
+        const tp = window.TossPayments(API.tossClientKey());
+        const payment = tp.payment({ customerKey: window.TossPayments.ANONYMOUS });
+        const back = location.origin + location.pathname;
+        await payment.requestPayment({
+          method: 'CARD',
+          amount: { currency: 'KRW', value: o.amount },
+          orderId: o.orderId,
+          orderName: o.orderName,
+          customerName: name,
+          successUrl: back + '?pay=success',
+          failUrl: back + '?pay=fail'
+        });
+      } catch (e) {
+        toast(e && e.code === 'USER_CANCEL' ? '결제를 취소했어요' : ((e && e.message) || '결제창을 열지 못했어요'));
+        btn.disabled = false; label();
+      }
+    });
+  }
+
+  // 결제창에서 돌아왔을 때 (?pay=success|fail&...): 주소를 정리하고 결과를 보여 준다
+  function viewPayResult(sp) {
+    setNav('pricing');
+    if (!sp) {
+      render(`<section class="page narrow"><div class="card empty"><h2>결제 결과를 다시 볼 수 없어요</h2>
+        <p>결제가 끝났다면 영수증은 결제할 때 받은 안내에서 확인할 수 있어요.</p>
+        <a class="btn" href="#/pricing">이용권 화면으로</a></div></section>`);
+      return;
+    }
+    if (sp.get('pay') !== 'success') {
+      const msg = sp.get('message') || '결제가 완료되지 않았어요.';
+      render(`<section class="page narrow"><div class="card empty pay-result fail">
+        <h2>결제가 완료되지 않았어요</h2><p>${esc(msg)}</p>
+        <div class="row"><a class="btn primary" href="#/pricing">다시 결제하기</a><a class="btn" href="#/">처음으로</a></div>
+      </div></section>`);
+      return;
+    }
+    const q = { paymentKey: sp.get('paymentKey') || '', orderId: sp.get('orderId') || '', amount: Number(sp.get('amount')) };
+    const confirm = () => {
+      render(`<section class="page narrow"><div class="card empty pay-result"><h2>결제를 확인하고 있어요…</h2>
+        <p>창을 닫지 말고 잠시만 기다려 주세요.</p></div></section>`);
+      API.payConfirm(q).then(r => {
+        const when = r.approvedAt ? new Date(r.approvedAt).toLocaleString('ko-KR') : '';
+        render(`<section class="page narrow"><div class="card pay-result ok">
+          <p class="pay-badge">${r.testMode ? '테스트 결제 · 실제 청구 없음' : '결제 완료'}</p>
+          <h2>${esc(r.buyer)}님, 결제가 완료됐어요</h2>
+          <dl class="pay-dl">
+            <div><dt>이용권</dt><dd>${esc(r.orderName)}</dd></div>
+            <div><dt>금액</dt><dd>${won(r.amount)}</dd></div>
+            ${r.method ? `<div><dt>결제 수단</dt><dd>${esc(r.method)}</dd></div>` : ''}
+            ${when ? `<div><dt>승인 시각</dt><dd>${esc(when)}</dd></div>` : ''}
+          </dl>
+          <div class="row">
+            ${r.plan === 'teacher' ? '<a class="btn primary" href="#/teacher/new">수행 양식 만들기</a>' : '<a class="btn primary" href="#/join">입장 코드로 시작</a>'}
+            ${r.receiptUrl ? `<a class="btn" href="${esc(r.receiptUrl)}" target="_blank" rel="noopener">영수증 보기</a>` : ''}
+            <a class="btn" href="#/">처음으로</a>
+          </div>
+        </div></section>`);
+      }).catch(e => {
+        render(`<section class="page narrow"><div class="card empty pay-result fail">
+          <h2>결제를 확인하지 못했어요</h2><p>${esc(e.message || '잠시 뒤 다시 시도해 주세요.')}</p>
+          <div class="row"><button type="button" class="btn primary" id="payRetry">다시 확인하기</button><a class="btn" href="#/pricing">이용권 화면으로</a></div>
+        </div></section>`);
+        $('#payRetry').addEventListener('click', confirm);
+      });
+    };
+    confirm();
+  }
+
   // 스르륵 올라오기: 화면에 들어오는 순간 아래에서 부드럽게 나타난다 (같은 줄의 형제는 조금씩 늦게)
   // 움직임 줄이기 설정이거나 관찰 기능이 없으면 처음부터 그대로 보인다
   const HX_REVEAL = ['.hx-hero-in > *', '.hx-stats', '.hx-statement p', '.hx-bento-in > *',
@@ -1565,6 +1719,8 @@
       if (parts[1] === 'a' && parts[2]) return teacherGate(() => viewAssignment(parts[2]));
     }
     if (parts[0] === 'join') return viewJoin(query);
+    if (parts[0] === 'pricing') return viewPricing(parts[1]);
+    if (parts[0] === 'pay') return viewPayResult(null);
     if ((parts[0] === 's' || parts[0] === 'try') && parts[1]) {
       const ctx = parts[0] === 's' ? { B: API, base: '#/s/' } : { B: DEMO, base: '#/try/' };
       if (parts[2] === 'report') return viewReport(parts[1], ctx);
@@ -1585,5 +1741,13 @@
   });
   API.auth.onChange(() => refreshAuthNav());
   refreshAuthNav();
-  route();
+  const payBack = new URLSearchParams(location.search);
+  if (payBack.get('pay')) {
+    // 결제 정보가 주소창에 남지 않게 정리한 뒤 결과 화면을 보여 준다
+    history.replaceState(null, '', location.pathname + '#/pay');
+    document.body.classList.add('app-canvas');
+    viewPayResult(payBack);
+  } else {
+    route();
+  }
 })();

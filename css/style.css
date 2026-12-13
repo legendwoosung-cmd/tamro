@@ -1245,3 +1245,53 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 
 /* 15. 실제 이용자 수 숫자 */
 .hx-num-v b { font-weight: 800; }
+
+/* 16. 이용권: 첫 화면 요금 카드 + 이용권 화면 + 결제 결과 */
+.hx-plans { background: #fff; padding: 112px 24px; color: var(--text); }
+.hx-plans-head { max-width: 640px; }
+.hx-plans h2 { margin: 0; color: #0B0D12; font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 800; }
+.hx-plans-head p:last-child { margin: var(--s-4) 0 0; color: var(--text-muted); font-size: .9375rem; line-height: 1.7; }
+.hx-plan-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
+.hx-plan { display: flex; flex-direction: column; padding: 36px 32px 28px; border-radius: 24px; background: #F4F5F7; }
+.hx-plan.hot { background: #0B0D12; color: #fff; box-shadow: 0 0 0 2px var(--hx-acc-2); }
+.hx-plan-k { margin: 0; font-weight: 700; color: var(--hx-acc-text); }
+.hx-plan.hot .hx-plan-k { color: var(--hx-acc); }
+.hx-plan-p { margin: var(--s-3) 0 0; font-size: clamp(2.75rem, 5vw, 3.75rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: #0B0D12; }
+.hx-plan.hot .hx-plan-p { color: #fff; }
+.hx-plan-p span { font-size: .4em; margin-left: 4px; letter-spacing: 0; }
+.hx-plan-s { margin: var(--s-2) 0 0; font-size: .875rem; color: var(--text-muted); }
+.hx-plan.hot .hx-plan-s { color: #AEB7C5; }
+.hx-plan ul { margin: var(--s-6) 0 var(--s-8); padding-left: 1.2em; font-size: .9375rem; line-height: 1.8; color: var(--text-body); }
+.hx-plan.hot ul { color: #D5DBE5; }
+.hx-plan .hx-buy { align-self: flex-start; margin-top: auto; background: #fff; }
+.hx-plan.hot .hx-buy { background: rgba(255, 255, 255, .12); color: #fff; }
+.hx-plan.hot .hx-buy:hover { background: rgba(255, 255, 255, .22); }
+
+.pricing .plan-pick { border: 0; padding: 0; margin: 0 0 var(--s-5); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.plan-opt { position: relative; display: block; cursor: pointer; }
+.plan-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.po-body { display: flex; flex-direction: column; height: 100%; padding: 22px 20px; border-radius: 20px; background: #fff; border: 2px solid transparent; transition: border-color var(--dur-step) var(--ease); }
+.plan-opt input:checked + .po-body { border-color: var(--navy); box-shadow: 0 10px 30px rgba(27, 34, 48, .08); }
+.plan-opt input:focus-visible + .po-body { outline: 3px solid var(--teal-strong); outline-offset: 2px; }
+.po-who { font-weight: 700; color: var(--text-muted); }
+.po-price { margin-top: 4px; font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+.po-sub { font-size: .8125rem; color: var(--text-muted); }
+.po-items { display: grid; gap: 4px; margin-top: var(--s-4); font-size: .875rem; color: var(--text-body); }
+.po-items span::before { content: "✓ "; color: var(--teal-text); font-weight: 700; }
+.pay-box { display: grid; gap: var(--s-4); }
+.pay-box .btn { width: 100%; }
+.pay-test { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--teal-tint); color: var(--text); font-size: .9375rem; }
+.pay-result .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s-5); }
+.pay-result.ok h2 { margin-top: var(--s-2); }
+.pay-badge { display: inline-block; margin: 0; padding: 6px 12px; border-radius: 999px; background: var(--teal-tint); color: var(--teal-text); font-size: .8125rem; font-weight: 700; }
+.pay-dl { display: grid; gap: 8px; margin: var(--s-5) 0 0; }
+.pay-dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
+.pay-dl dt { color: var(--text-muted); }
+.pay-dl dd { margin: 0; font-weight: 700; color: var(--text); text-align: right; }
+@media (max-width: 900px) {
+  .hx-plans { padding: 88px 16px; }
+  .hx-plan-list { grid-template-columns: minmax(0, 1fr); margin-top: 32px; }
+  .hx-plan { padding: 28px 24px 24px; }
+}
+@media (max-width: 560px) { .pricing .plan-pick { grid-template-columns: minmax(0, 1fr); } }
+.pricing .page-head { display: block; }

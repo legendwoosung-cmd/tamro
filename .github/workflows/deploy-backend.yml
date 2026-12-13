@@ -3,6 +3,9 @@
 #   SUPABASE_ACCESS_TOKEN : Supabase 계정 > Access Tokens 에서 만든 토큰 (sbp_로 시작)
 #   SUPABASE_PROJECT_REF  : Supabase 프로젝트 주소의 20자리 영문 (https://supabase.com/dashboard/project/여기)
 #   GEMINI_API_KEY        : (선택) 없으면 AI 도우미·리포트가 서버의 기본 도우미(규칙 기반)로 동작
+#   TOSS_CLIENT_KEY       : (선택) 토스페이먼츠 'API 개별 연동 키'의 클라이언트 키 (test_ck_ 또는 live_ck_로 시작)
+#   TOSS_SECRET_KEY       : (선택) 같은 곳의 시크릿 키 (test_sk_ 또는 live_sk_로 시작) — 서버 비밀값으로만 저장된다
+#                           두 키가 없으면 이용권 결제 화면은 '결제 연결 준비 중'으로 보인다
 # Supabase 비밀값 2개가 없으면 아무것도 하지 않고 성공으로 끝난다 (사이트는 데모 모드로 계속 동작)
 name: 백엔드 배포 (Supabase)
 
@@ -29,6 +32,8 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TOSS_CLIENT_KEY: ${{ secrets.TOSS_CLIENT_KEY }}
+      TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
       SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
       - name: 비밀값 확인
@@ -91,6 +96,11 @@ jobs:
           else
             echo "AI 키가 없어요. AI 도우미와 리포트는 기본 도우미(규칙 기반)로 동작합니다."
           fi
+          if [ -n "$TOSS_SECRET_KEY" ]; then
+            supabase secrets set TOSS_SECRET_KEY="$TOSS_SECRET_KEY" --project-ref "$PROJECT_REF"
+          else
+            echo "토스페이먼츠 시크릿 키가 없어요. 이용권 결제는 '준비 중'으로 보입니다."
+          fi
 
       - name: 4) AI 함수 배포
         if: steps.check.outputs.ready == 'true'
@@ -98,6 +108,7 @@ jobs:
           # 자동 실행이라 확인 질문에 답할 수 없으므로 --yes
           supabase functions deploy ai-chat --project-ref "$PROJECT_REF" --no-verify-jwt --yes
           supabase functions deploy ai-report --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+          supabase functions deploy pay-confirm --project-ref "$PROJECT_REF" --no-verify-jwt --yes
 
       - name: 5) 화면 설정(js/config.js) 갱신
         if: steps.check.outputs.ready == 'true'
@@ -111,12 +122,16 @@ jobs:
           fi
           rm -f /tmp/keys.json
           if [ -z "$PUB" ]; then echo "::error::공개 키를 찾지 못했어요."; exit 1; fi
+          # 결제창 클라이언트 키는 브라우저에 공개되는 값이다. 형식이 맞을 때만 넣는다.
+          TOSS_CK=""
+          if echo "$TOSS_CLIENT_KEY" | grep -Eq '^(test|live)_ck_[A-Za-z0-9]+$'; then TOSS_CK="$TOSS_CLIENT_KEY"; fi
           cat > js/config.js <<EOF
           // 자동 생성 파일: .github/workflows/deploy-backend.yml 이 백엔드 배포 때마다 갱신한다.
           // 여기 값은 브라우저에 공개되어도 되는 값이다 (권한은 DB 함수와 보안 규칙이 지킨다).
           window.TAMRO_CONFIG = {
             supabaseUrl: 'https://$PROJECT_REF.supabase.co',
-            supabaseKey: '$PUB'
+            supabaseKey: '$PUB',
+            tossClientKey: '$TOSS_CK'
           };
           EOF
           sed -i 's/^          //' js/config.js
