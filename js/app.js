@@ -176,6 +176,7 @@
             ${mock ? `<div class="st-mock" aria-hidden="true">${mock}</div>` : ''}
           </li>`;
     render(`
+      <div class="hero-band">
       <section class="hero">
         <div class="hero-text">
           <p class="hero-kind">수행평가 AI 활용 내비게이션</p>
@@ -188,9 +189,15 @@
           </div>
           <button type="button" class="link-btn" id="demoBtn">예시 수행으로 바로 체험해 보기</button>
           ${API.isDemo() ? '' : '<p class="muted small demo-note">체험은 로그인 없이 바로 시작하고, 기록은 이 기기에만 저장돼요.</p>'}
+          <ul class="legend" aria-label="탐로의 표시">
+            <li><span class="lg-mark lg-hollow" aria-hidden="true"></span>빈 원 = AI와 함께</li>
+            <li><span class="lg-mark lg-fill" aria-hidden="true"></span>찬 원 = 직접 탐구</li>
+            <li><span class="lg-mark lg-pin" aria-hidden="true"></span>도착 = 면접 대비 리포트</li>
+          </ul>
         </div>
         <div class="hero-art" aria-hidden="true">${routeArt()}</div>
       </section>
+      </div>
 
       <section class="route-page" aria-labelledby="routeTitle">
         <h2 id="routeTitle" class="home-route-title">수행평가 하나가 지나가는 길</h2>
