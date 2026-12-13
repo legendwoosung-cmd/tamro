@@ -3,5 +3,5 @@
 window.TAMRO_CONFIG = {
   supabaseUrl: 'https://eldsfftpncmhbmhyguvx.supabase.co',
   supabaseKey: 'sb_publishable_ZiB3b159QSTj6vp84ITeBg_xVTZkJPe',
-  tossClientKey: ''
+  tossClientKey: 'test_ck_c19EAKs8Me5PQ9KIy29VLnVj34OwZLn392'
 };
