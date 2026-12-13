@@ -1295,3 +1295,6 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 }
 @media (max-width: 560px) { .pricing .plan-pick { grid-template-columns: minmax(0, 1fr); } }
 .pricing .page-head { display: block; }
+
+/* 17. 숫자 띠의 이용자 수: 숫자를 감싼 span에 '설명 글자' 스타일이 잘못 걸려 숫자가 작게 따로 떨어지던 문제 */
+.hx-stats b span { display: inline; margin: 0; font-size: inherit; color: inherit; }
