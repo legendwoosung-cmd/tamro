@@ -819,3 +819,41 @@ body.app-canvas .footer { margin-top: var(--s-12); }
   .card, .row-card { box-shadow: none; }
   .report .card, .report .stat { border: 1px solid #C9CFDD; }
 }
+
+/* 3. 첫 화면: 한 구역에 한 메시지, 큰 제목
+   길 구역은 회색 띠 위에 실제 화면 카드가 떠 있는 모습, 교사·학생 안내는 카드로 */
+.hero-band { border-bottom: 0; }
+.hero { padding-top: 88px; }
+.hero h1 { color: var(--text); font-weight: 700; font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.12; letter-spacing: -0.045em; margin-bottom: var(--s-6); }
+.lead { font-size: 1.25rem; line-height: 1.6; }
+.cta { margin-top: var(--s-8); }
+
+.route-page { position: relative; padding-top: 112px; padding-bottom: 112px; }
+.route-page::before { content: ""; position: absolute; inset: 0 calc(50% - 50vw); background: var(--canvas); z-index: -1; }
+.home-route-title { color: var(--text); font-weight: 700; font-size: clamp(2rem, 4.2vw, 3rem); letter-spacing: -0.04em; line-height: 1.2; margin-bottom: 72px; }
+.st-label { font-weight: 600; }
+.st-text h3 { color: var(--text); font-weight: 700; font-size: clamp(1.375rem, 2.4vw, 1.75rem); letter-spacing: -0.03em; }
+.st-text p { font-size: 1.0625rem; }
+.st-mark { background: var(--canvas); }
+.st-mock > div { background: #fff; border: 0; border-radius: 24px; padding: 24px; box-shadow: var(--shadow-card); }
+.st-direct .st-mock > div, .st-goal .st-mock > div { background: #fff; }
+.st-direct .st-mock > div { box-shadow: var(--shadow-card), inset 0 0 0 2px var(--teal-line); }
+.bubble.ai { border: 0; background: var(--fill); }
+.mock-input { background: var(--teal-tint); }
+.mock-report p:not(.mock-label) { background: var(--fill); }
+
+.policy-inner { padding-top: 112px; padding-bottom: 112px; }
+.policy h2 { font-weight: 700; font-size: clamp(2rem, 4.2vw, 3rem); letter-spacing: -0.04em; line-height: 1.2; }
+.policy-quote { font-size: 1.1875rem; }
+
+.roles { padding-top: 112px; padding-bottom: 112px; gap: var(--s-6); }
+.role-col { background: var(--canvas); border-radius: 28px; padding: 40px; }
+.role-col h2 { color: var(--text); font-weight: 700; font-size: 1.875rem; letter-spacing: -0.035em; }
+.roles .role-col .btn:not(.primary) { background: #fff; }
+
+@media (max-width: 900px) {
+  .hero { padding-top: 48px; }
+  .route-page, .policy-inner, .roles { padding-top: 72px; padding-bottom: 72px; }
+  .home-route-title { margin-bottom: 48px; }
+  .role-col { padding: 28px; }
+}
