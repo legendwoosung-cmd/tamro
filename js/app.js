@@ -1395,6 +1395,8 @@
       query[decodeURIComponent(k)] = decodeURIComponent(v || '');
     });
     const parts = path.split('/').filter(Boolean);
+    // 첫 화면을 뺀 앱 화면은 회색 바탕 + 흰 카드
+    document.body.classList.toggle('app-canvas', parts.length > 0);
 
     if (parts.length === 0) return viewHome();
     if (parts[0] === 'login') return viewLogin(query);

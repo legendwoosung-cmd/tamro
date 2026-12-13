@@ -753,3 +753,69 @@ h2, h3 { font-weight: 700; }
 .tbl th { font-weight: 600; color: var(--text-muted); }
 .legend { color: var(--text); }
 .tpl b { color: var(--text); }
+
+/* 2. 앱 화면: 회색 바탕 + 테두리 없는 흰 카드
+   버튼은 크고 둥글게 — 바탕 위에서는 흰 버튼, 카드 안에서는 회색 버튼, 주요 버튼은 남색
+   입력칸은 회색 면, 누르면 흰 바탕 + 남색 테두리(포커스 표시) */
+:root {
+  --canvas: #F2F4F6;
+  --fill: #F2F4F6;
+  --fill-hover: #E6E9ED;
+  --line: #E8EBEF;
+  --r-md: 14px; --r-lg: 22px;
+  --shadow-card: 0 10px 30px rgba(27, 34, 48, .07);
+}
+body { overflow-x: clip; }
+body.app-canvas { background: var(--canvas); }
+.topbar { border-bottom: 0; background: rgba(255, 255, 255, .9); backdrop-filter: saturate(1.6) blur(14px); }
+.nav a { border-radius: 12px; font-weight: 600; }
+.nav a.active { background: var(--fill); font-weight: 700; }
+.nav-btn { border: 0 !important; background: var(--fill) !important; }
+.footer { border-top: 0; background: var(--canvas); margin-top: 0; color: var(--text-muted); }
+body.app-canvas .footer { margin-top: var(--s-12); }
+
+.btn { min-height: 48px; border: 0; border-radius: var(--r-md); background: #fff; color: var(--text); font-size: 1rem; font-weight: 700; padding: 0 20px; }
+.btn:hover { background: var(--fill-hover); }
+.btn.primary { background: var(--navy); color: #fff; }
+.btn.primary:hover { background: var(--navy-hover); }
+.btn.lg { min-height: 58px; font-size: 1.0625rem; border-radius: 16px; padding: 0 28px; }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .4; }
+.card .btn:not(.primary), .roles .btn:not(.primary) { background: var(--fill); }
+.card .btn:not(.primary):hover { background: var(--fill-hover); }
+
+.card { border: 0; border-radius: var(--r-lg); padding: 28px; }
+.card.note { background: #fff; }
+.card.warn { border: 0; }
+.page-head { border-bottom: 0; padding-bottom: 0; margin-bottom: var(--s-8); }
+.row-card:hover { background: #fff; box-shadow: var(--shadow-card); }
+.sticky-actions { border-top: 0; }
+
+.field { font-size: 1rem; font-weight: 600; }
+.field input, .field textarea, .chat-form input {
+  border: 2px solid transparent; background: var(--fill); border-radius: 14px; padding: 14px 16px; min-height: 54px; color: var(--text);
+}
+.field input:focus, .field textarea:focus, .chat-form input:focus { background: #fff; border-color: var(--navy); }
+:where(input, textarea):focus-visible { outline: none; } /* 포커스는 테두리 변화로 표시 (이중 테두리 방지) */
+.why-field textarea { background: var(--teal-tint); }
+.why-field textarea:focus { background: #fff; border-color: var(--teal-strong); }
+
+.sidebar { border: 0; border-radius: var(--r-lg); }
+.level-banner { border: 0; border-radius: 18px; }
+.task { border-left: 0; background: var(--fill); border-radius: 16px; padding: 16px 18px; }
+.msg.ai { border: 0; background: var(--fill); }
+.chat { border: 0; }
+.stat-note { background: var(--teal-tint); color: var(--text); border: 0; }
+.stat { border: 0; }
+.pill { border-color: transparent; }
+.decisions li { border: 0; }
+.questions { border: 0; background: var(--fill); }
+
+@media (max-width: 900px) {
+  .card { padding: 22px; }
+}
+@media print {
+  body.app-canvas { background: #fff; }
+  .card, .row-card { box-shadow: none; }
+  .report .card, .report .stat { border: 1px solid #C9CFDD; }
+}
