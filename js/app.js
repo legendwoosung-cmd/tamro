@@ -198,7 +198,7 @@
           ${isDemo ? '' : '<p class="hx-note">체험은 로그인 없이 바로 시작하고, 기록은 이 기기에만 저장돼요.</p>'}
         </div>
         <ul class="hx-stats" aria-label="탐로 한눈에 보기">
-          <li><b>16명</b><span>이용권 구매자</span></li>
+          <li><b><span data-users>16</span>명</b><span>탐로 이용자</span></li>
           <li><b>3가지</b><span>단계별 AI 사용 수준</span></li>
           <li><b>20자+</b><span>직접 판단한 이유 기록</span></li>
           <li><b>5개</b><span>예상 면접 질문</span></li>
@@ -228,9 +228,9 @@
             </div>
           </div>
           <div class="hx-num">
-            <p class="hx-num-k">First Sales</p>
-            <p class="hx-num-v">16<span>명</span></p>
-            <p class="hx-num-t">12,000원 이용권으로 학생 16명이 탐로와 함께 수행평가를 준비했어요.</p>
+            <p class="hx-num-k">Users</p>
+            <p class="hx-num-v"><b data-users>16</b><span>명</span></p>
+            <p class="hx-num-t">첫 판매로 함께한 16명에, 오늘부터 가입한 선생님과 입장한 학생 수를 더해 실시간으로 보여 줘요.</p>
           </div>
         </div>
       </section>
@@ -421,8 +421,18 @@
     onCleanup(() => io.disconnect());
   }
 
+  // 실제 이용자 수 (DB): 실패하면 16 그대로 둔다
+  function hxUsers() {
+    if (!API.stats) return;
+    API.stats().then(d => {
+      if (!d || !(d.total >= 16)) return;
+      document.querySelectorAll('.hx [data-users]').forEach(el => { el.textContent = d.total.toLocaleString('ko-KR'); });
+    }).catch(() => {});
+  }
+
   function hxInit(onCleanup, startDemo) {
     hxReveal(onCleanup);
+    hxUsers();
     document.querySelectorAll('.hx [data-demo], .hx #demoBtn').forEach(b => b.addEventListener('click', startDemo));
     const box = document.querySelector('.hx-slider');
     if (!box) return;

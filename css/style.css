@@ -1242,3 +1242,6 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 .hx.rv-on [data-rv].rv-in { opacity: 1; translate: 0 0; }
 @media (prefers-reduced-motion: reduce) { .hx.rv-on [data-rv] { opacity: 1; translate: none; transition: none; } }
 @media print { .hx.rv-on [data-rv] { opacity: 1 !important; translate: none !important; } }
+
+/* 15. 실제 이용자 수 숫자 */
+.hx-num-v b { font-weight: 800; }

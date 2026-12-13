@@ -74,6 +74,7 @@
     return {
       mode: 'demo',
       isDemo: () => true,
+      stats: () => Promise.resolve({ total: 16, offline: 16 }),
 
       auth: {
         required: false,
@@ -316,6 +317,11 @@
     return {
       mode: 'server',
       isDemo: () => false,
+      // 첫 화면 이용자 수: 오프라인 판매 16명 + 오늘부터 가입한 교사·입장한 학생 (숫자만)
+      stats: async () => {
+        const d = await rpc('public_stats');
+        return { total: (d.offline || 0) + (d.teachers || 0) + (d.students || 0), offline: d.offline || 0 };
+      },
 
       auth: {
         required: true,
