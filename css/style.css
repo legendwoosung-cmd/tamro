@@ -1236,3 +1236,9 @@ body.app-canvas .footer { margin-top: var(--s-12); }
   .tl-mark { position: absolute; left: -44px; top: 0; margin: 0; }
   .tl-next .tl-mark { margin-top: -4px; }
 }
+
+/* 14. 스르륵 올라오기 (첫 화면) — 화면에 들어오면 아래에서 28px 올라오며 나타남 */
+.hx.rv-on [data-rv] { opacity: 0; translate: 0 28px; transition: opacity .8s var(--ease), translate .8s var(--ease); transition-delay: var(--rv-d, 0s); }
+.hx.rv-on [data-rv].rv-in { opacity: 1; translate: 0 0; }
+@media (prefers-reduced-motion: reduce) { .hx.rv-on [data-rv] { opacity: 1; translate: none; transition: none; } }
+@media print { .hx.rv-on [data-rv] { opacity: 1 !important; translate: none !important; } }

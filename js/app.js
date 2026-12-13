@@ -397,7 +397,32 @@
   }
 
   // 사진 슬라이드: 5초마다 넘김(멈춤 버튼 있음, 움직임 줄이기 설정이면 자동 넘김 없음) + 체험 버튼들
+  // 스르륵 올라오기: 화면에 들어오는 순간 아래에서 부드럽게 나타난다 (같은 줄의 형제는 조금씩 늦게)
+  // 움직임 줄이기 설정이거나 관찰 기능이 없으면 처음부터 그대로 보인다
+  const HX_REVEAL = ['.hx-hero-in > *', '.hx-stats', '.hx-statement p', '.hx-bento-in > *',
+    '.hx-video-head > *', '.hx-video-frame', '.hx-banner', '.hx-light .hx-wrap > p', '.hx-light h2', '.lv',
+    '.hx-story .hx-wrap > p', '.hx-story h2', '.hx-timeline li', '.hx-policy-head > *', '.hx-awards article',
+    '.hx-roles-head', '.hx-role', '.hx-plans-head > *', '.hx-plan'];
+  function hxReveal(onCleanup) {
+    const root = document.querySelector('.hx');
+    if (!root || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const items = root.querySelectorAll(HX_REVEAL.join(','));
+    items.forEach(el => {
+      const sibs = [...el.parentElement.children].filter(c => c.matches(HX_REVEAL.join(',')));
+      el.style.setProperty('--rv-d', (Math.min(sibs.indexOf(el), 5) * 0.09) + 's');
+      el.setAttribute('data-rv', '');
+    });
+    root.classList.add('rv-on');
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('rv-in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -6% 0px', threshold: 0 });
+    items.forEach(el => io.observe(el));
+    onCleanup(() => io.disconnect());
+  }
+
   function hxInit(onCleanup, startDemo) {
+    hxReveal(onCleanup);
     document.querySelectorAll('.hx [data-demo], .hx #demoBtn').forEach(b => b.addEventListener('click', startDemo));
     const box = document.querySelector('.hx-slider');
     if (!box) return;
