@@ -915,3 +915,49 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 @media print {
   .st-mock > div, .role-col, .stat, .decisions li, .bubble { rotate: none !important; }
 }
+
+/* 7. 첫 화면 사진: 서울의 실제 학교 복도 바닥에 탐로의 길
+   사진은 Unsplash 라이선스(무료 사용) 국내 사진 — 출처는 첫 화면 맨 아래 */
+.hero-photo { position: relative; background: #101833; color: #fff; overflow: hidden; }
+.hp-media {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 58%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 30%);
+}
+.hp-media svg { width: 100%; height: 100%; display: block; }
+.hp-label {
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 25px; font-weight: 700; letter-spacing: -0.02em; fill: #fff;
+  paint-order: stroke; stroke: rgba(10, 16, 36, .85); stroke-width: 7px; stroke-linejoin: round;
+}
+.hp-label.teal { fill: #5EEAD4; }
+.hero-photo .hero { position: relative; grid-template-columns: minmax(0, 1fr); min-height: 680px; padding-top: 104px; padding-bottom: 80px; }
+.hero-photo .hero-text { max-width: 470px; }
+.hero-photo .hero-kind { color: #5EEAD4; }
+.hero-photo h1 { color: #fff; }
+.hero-photo h1 .accent { color: #2DD4BF; }
+.hero-photo .lead { color: #D5DBE8; }
+.hero-photo .lead b { color: #fff; }
+.hero-photo .btn.primary { background: #fff; color: var(--navy); }
+.hero-photo .btn.primary:hover { background: #E6EAF3; }
+.hero-photo .btn:not(.primary) { background: rgba(255, 255, 255, .14); color: #fff; }
+.hero-photo .btn:not(.primary):hover { background: rgba(255, 255, 255, .24); }
+.hero-photo .link-btn { color: #fff; }
+.hero-photo .demo-note { color: #B8C0D4; }
+.hero-photo .legend { color: #fff; }
+.hero-photo .lg-hollow { background: transparent; border-color: #fff; }
+.hero-photo .lg-fill { background: #2DD4BF; }
+.hero-photo .lg-pin { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 60'%3E%3Cpath d='M24 58C10 40 2 31 2 22a22 22 0 0 1 44 0c0 9-8 18-22 36z' fill='%232DD4BF'/%3E%3Ccircle cx='24' cy='22' r='8' fill='%23101833'/%3E%3C/svg%3E"); }
+.hero-photo :where(a, button):focus-visible { outline-color: #5EEAD4; }
+.photo-credit { max-width: 1080px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) var(--s-8); font-size: .8125rem; color: var(--text-muted); }
+.photo-credit a { color: inherit; }
+@media (max-width: 900px) {
+  .hp-media {
+    position: relative; width: 100%; height: 400px;
+    -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent);
+            mask-image: linear-gradient(180deg, #000 88%, transparent);
+  }
+  .hp-label { font-size: 32px; stroke-width: 9px; }
+  .hero-photo .hero { min-height: 0; padding-top: 8px; padding-bottom: 56px; }
+}
+@media print { .hero-photo, .photo-credit { display: none; } }

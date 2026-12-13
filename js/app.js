@@ -176,7 +176,8 @@
             ${mock ? `<div class="st-mock" aria-hidden="true">${mock}</div>` : ''}
           </li>`;
     render(`
-      <div class="hero-band">
+      <div class="hero-photo">
+      <div class="hp-media" aria-hidden="true">${heroPhoto()}</div>
       <section class="hero">
         <div class="hero-text">
           <p class="hero-kind">수행평가 AI 활용 내비게이션</p>
@@ -195,7 +196,6 @@
             <li><span class="lg-mark lg-pin" aria-hidden="true"></span>도착 = 면접 대비 리포트</li>
           </ul>
         </div>
-        <div class="hero-art" aria-hidden="true">${routeArt()}</div>
       </section>
       </div>
 
@@ -274,25 +274,35 @@
           <a class="btn" href="#/join">입장 코드로 시작</a>
         </div>
       </section>
+      <p class="photo-credit">사진: ${PHOTO_CREDITS}</p>
     `);
     $('#demoBtn').addEventListener('click', startDemo);
   }
 
-  function routeArt() {
+  // 첫 화면 사진: Unsplash 라이선스(무료 사용) 국내 사진. 출처는 첫 화면 맨 아래에 적는다
+  const unsplash = (id, w) => 'https://images.unsplash.com/photo-' + id + '?w=' + w + '&q=70&auto=format';
+  const PHOTO_CREDITS = '<a href="https://unsplash.com/@ukill" target="_blank" rel="noopener">Kim Ukill</a>(서울의 학교 복도)'
+    + ' — Unsplash';
+
+  // 서울의 실제 학교 복도 바닥에 탐로의 길을 그린다.
+  // 사진과 길을 한 SVG에 넣어(slice) 화면 크기가 바뀌어도 길이 복도 바닥에서 벗어나지 않는다.
+  function heroPhoto() {
     return `
-      <svg viewBox="0 0 360 260" aria-hidden="true" focusable="false">
-        <path d="M30 220 C 80 200, 100 190, 120 170 S 170 120, 200 115 L 260 115 C 290 115, 300 95, 310 70"
-              fill="none" stroke="#1E2A5A" stroke-width="10" stroke-linecap="round"/>
-        <circle cx="34" cy="218" r="14" fill="#fff" stroke="#1E2A5A" stroke-width="8"/>
-        <circle cx="120" cy="170" r="14" fill="#fff" stroke="#1E2A5A" stroke-width="8"/>
-        <circle cx="200" cy="115" r="16" fill="#14B8A6"/>
-        <circle cx="262" cy="115" r="16" fill="#14B8A6"/>
-        <path d="M312 78 C 296 58 288 48 288 34 a24 24 0 0 1 48 0 c0 14 -8 24 -24 44z" fill="#14B8A6"/>
-        <circle cx="312" cy="34" r="9" fill="#fff"/>
-        <text x="34" y="252" text-anchor="middle" class="art-label">AI 자유</text>
-        <text x="120" y="204" text-anchor="middle" class="art-label">AI 보조</text>
-        <text x="231" y="152" text-anchor="middle" class="art-label">직접 탐구</text>
-        <text x="278" y="38" text-anchor="end" class="art-label strong">면접 리포트</text>
+      <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <defs><radialGradient id="hpGlow"><stop offset="0" stop-color="#2DD4BF" stop-opacity=".6"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/></radialGradient></defs>
+        <image href="${unsplash('1664357276506-0656304b65f6', 1800)}" x="0" y="0" width="1200" height="800" preserveAspectRatio="xMidYMid slice"/>
+        <rect width="1200" height="800" fill="#0B1226" opacity=".28"/>
+        <polygon points="551,800 585,800 612,506 609,506" fill="#fff" opacity=".9"/>
+        <ellipse cx="582" cy="705" rx="32" ry="12.5" fill="#101833" stroke="#fff" stroke-width="7"/>
+        <ellipse cx="591" cy="640" rx="23" ry="9" fill="#101833" stroke="#fff" stroke-width="6"/>
+        <ellipse cx="601" cy="575" rx="15" ry="6" fill="#2DD4BF"/>
+        <ellipse cx="606" cy="537" rx="10" ry="4" fill="#2DD4BF"/>
+        <circle cx="611" cy="480" r="70" fill="url(#hpGlow)"/>
+        <g transform="translate(593 460) scale(.75)"><path d="M24 58C10 40 2 31 2 22a22 22 0 0 1 44 0c0 9-8 18-22 36z" fill="#2DD4BF"/><circle cx="24" cy="22" r="8" fill="#101833"/></g>
+        <text class="hp-label" x="534" y="714" text-anchor="end">AI 자유</text>
+        <text class="hp-label" x="630" y="649">AI 보조</text>
+        <text class="hp-label teal" x="574" y="584" text-anchor="end">직접 탐구</text>
+        <text class="hp-label teal" x="650" y="486">면접 리포트</text>
       </svg>`;
   }
 
