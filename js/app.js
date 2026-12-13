@@ -260,6 +260,7 @@
 
       <section class="roles">
         <div class="role-col">
+          <img class="role-photo" src="${unsplash('1722096651044-932c4fbc36e7', 1000)}" alt="태극기가 걸린 고등학교 교실" loading="lazy" decoding="async">
           <h2>교사</h2>
           <ol class="role-steps">
             <li>템플릿을 고르고 단계마다 AI 수준을 정해요</li>
@@ -269,6 +270,7 @@
           <a class="btn primary" href="#/teacher/new">수행 양식 만들기</a>
         </div>
         <div class="role-col">
+          <img class="role-photo role-photo-hands" src="${unsplash('1729284439550-3854e693dd46', 1000)}" alt="종이에 직접 손으로 쓰는 학생" loading="lazy" decoding="async">
           <h2>학생</h2>
           <ol class="role-steps">
             <li>입장 코드와 이름, 4자리 비밀번호로 들어와요</li>
@@ -287,6 +289,8 @@
   const unsplash = (id, w) => 'https://images.unsplash.com/photo-' + id + '?w=' + w + '&q=70&auto=format';
   const PHOTO_CREDITS = '<a href="https://unsplash.com/@ukill" target="_blank" rel="noopener">Kim Ukill</a>(서울의 학교 복도)'
     + ', <a href="https://unsplash.com/@santesson89" target="_blank" rel="noopener">Andrea De Santis</a>(서울)'
+    + ', <a href="https://unsplash.com/@byquincy" target="_blank" rel="noopener">byquincy</a>(아산 충남삼성고 교실)'
+    + ', <a href="https://unsplash.com/@rubinaajdary" target="_blank" rel="noopener">Rubina Ajdary</a>(서울)'
     + ' — Unsplash';
 
   // 서울의 실제 학교 복도 바닥에 탐로의 길을 그린다.

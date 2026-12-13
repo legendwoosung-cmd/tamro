@@ -970,3 +970,8 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 .st-start .st-mock > div { rotate: 1.8deg; }
 @media (hover: hover) { .st-start .st-mock > div:hover { rotate: 0deg; } }
 @media (max-width: 900px) { .st-start { grid-template-columns: minmax(0, 1fr); } }
+
+/* 9. 교사·학생 카드 위 사진 (교사: 교실, 학생: 손으로 쓰는 모습) */
+.role-photo { display: block; width: calc(100% + 80px); margin: -40px -40px 28px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 28px 28px 0 0; background: #E6E9ED; }
+.role-photo-hands { object-position: 85% 100%; }
+@media (max-width: 900px) { .role-photo { width: calc(100% + 56px); margin: -28px -28px 22px; } }
