@@ -889,3 +889,29 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 .step-edit .s-title:focus { background: #fff; border-color: var(--navy); }
 .icon-btn { border: 0; background: var(--fill); border-radius: 12px; }
 .icon-btn:hover:not(:disabled) { background: var(--fill-hover); }
+
+/* 6. 살짝 삐뚤삐뚤: 보여 주는 카드만 1도 안팎으로 기울인다 (입력·표·작업 카드는 똑바로)
+   마우스를 올리면 똑바로 펴진다 */
+.st-mock > div, .role-col, .stat, .decisions li, .bubble { transition: rotate var(--dur-step) var(--ease); }
+.station:nth-child(4n+2) .st-mock > div { rotate: -1.4deg; }
+.station:nth-child(4n+3) .st-mock > div { rotate: 1.1deg; }
+.station:nth-child(4n+4) .st-mock > div { rotate: -0.8deg; }
+.station:nth-child(4n+5) .st-mock > div { rotate: 1.3deg; }
+.st-mock .bubble.me { rotate: 1.5deg; }
+.st-mock .bubble.ai { rotate: -1deg; }
+.role-col:nth-child(1) { rotate: -0.9deg; }
+.role-col:nth-child(2) { rotate: 0.9deg; }
+.stat:nth-child(3n+1) { rotate: -1.6deg; }
+.stat:nth-child(3n+2) { rotate: 1deg; }
+.stat:nth-child(3n+3) { rotate: -0.6deg; }
+.decisions li:nth-child(odd) { rotate: -0.7deg; }
+.decisions li:nth-child(even) { rotate: 0.6deg; }
+@media (hover: hover) {
+  .st-mock > div:hover, .role-col:hover, .stat:hover, .decisions li:hover { rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-mock > div, .role-col, .stat, .decisions li, .bubble { transition: none; }
+}
+@media print {
+  .st-mock > div, .role-col, .stat, .decisions li, .bubble { rotate: none !important; }
+}
