@@ -539,6 +539,27 @@ main:focus { outline: none; }
   .mr-title { margin-top: 0; }
 }
 
+/* 교사: 수행 노선 (단계마다 지금 머물러 있는 학생 수) */
+.cl-wrap { overflow-x: auto; margin: 0 0 var(--s-4); padding-bottom: var(--s-2); }
+.cl-help { margin: 0 0 var(--s-3); }
+.class-line { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(84px, 1fr); min-width: 640px; position: relative; }
+.class-line::before { content: ""; position: absolute; left: calc(100% / (var(--n) * 2)); right: calc(100% / (var(--n) * 2)); top: 11px; height: 4px; border-radius: 2px; background: var(--navy); }
+.cl-step { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.cl-node { display: block; width: 26px; height: 26px; padding: 2px; border-radius: 50%; background: #fff; }
+.cl-node .glyph { width: 22px; height: 22px; }
+.is-top .cl-node { box-shadow: 0 0 0 5px var(--teal-line); }
+.cl-pin { background: #fff no-repeat center/18px 24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 60'%3E%3Cpath d='M24 58C10 40 2 31 2 22a22 22 0 0 1 44 0c0 9-8 18-22 36z' fill='%231E2A5A'/%3E%3Ccircle cx='24' cy='22' r='8' fill='%23fff'/%3E%3C/svg%3E"); border-radius: 0; }
+.cl-title { font-size: .8125rem; color: var(--text); line-height: 1.35; padding: 0 2px; }
+.cl-title b { display: block; color: var(--navy); }
+.cl-count { font-size: .8125rem; font-weight: 800; color: var(--navy); background: var(--surface-3); border-radius: var(--r-pill); padding: 1px 10px; }
+.is-top .cl-count { background: var(--teal-strong); color: #fff; }
+.cl-count.goal { background: var(--navy); color: #fff; }
+/* 학생 기록 표의 진행 점 */
+.prog-dots { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 6px; }
+.pd { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface-2); }
+.pd.on.role-ai { border-color: var(--navy); background: #fff; }
+.pd.on.role-direct { border-color: var(--teal-strong); background: var(--teal-strong); }
+
 /* 반 전체 현황 (교사) */
 .class-stats .stat-row { display: flex; flex-wrap: wrap; gap: var(--s-8); margin: 0 0 var(--s-4); }
 .stat-row p { margin: 0; display: grid; }

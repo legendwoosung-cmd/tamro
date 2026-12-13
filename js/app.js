@@ -605,7 +605,7 @@
                     return `
                     <tr>
                       <td data-label="학생"><b>${esc(s.student)}</b></td>
-                      <td data-label="진행">${done}/${a.steps.length}</td>
+                      <td data-label="진행"><span class="prog-dots" aria-hidden="true">${a.steps.map(st => `<i class="pd role-${roleOf(st.aiLevel)}${s.steps[st.id] && s.steps[st.id].done ? ' on' : ''}"></i>`).join('')}</span> ${done}/${a.steps.length}</td>
                       <td data-label="직접 단계">${dDone}/${directIds.length}</td>
                       <td data-label="AI 대화">${ai}회</td>
                       <td data-label="상태">${s.submittedAt ? '<span class="pill ok">' + CHECK + '제출</span>' : '<span class="pill">진행 중</span>'}</td>
@@ -699,6 +699,22 @@
               <p><b>${n}명</b><span>입장</span></p>
               <p><b>${submitted}명</b><span>제출</span></p>
               <p><b>${(totalAi / n).toFixed(1)}회</b><span>학생 1명당 평균 AI 질문</span></p>
+            </div>
+            <div class="cl-wrap">
+              <p class="muted small cl-help">점 아래 숫자는 지금 그 단계에 머물러 있는 학생 수예요.</p>
+              <ol class="class-line" style="--n:${a.steps.length + 1}">
+                ${a.steps.map((st, i) => `
+                  <li class="cl-step role-${roleOf(st.aiLevel)}${stuck && stuck.i === i ? ' is-top' : ''}">
+                    <span class="cl-node" aria-hidden="true">${glyph(st.aiLevel, 22)}</span>
+                    <span class="cl-title"><b>${i + 1}</b> ${esc(st.title)}</span>
+                    ${at[i] ? `<span class="cl-count">${at[i]}명</span>` : ''}
+                  </li>`).join('')}
+                <li class="cl-step cl-goal">
+                  <span class="cl-node cl-pin" aria-hidden="true"></span>
+                  <span class="cl-title"><b>리포트</b></span>
+                  ${submitted ? `<span class="cl-count goal">${submitted}명</span>` : ''}
+                </li>
+              </ol>
             </div>
             ${stuck ? `<p class="stat-note">지금 가장 많은 학생이 머물러 있는 단계는 <b>${stuck.i + 1}. ${esc(stuck.st.title)}</b>이에요 (${stuck.count}명).</p>` : '<p class="stat-note">모든 학생이 모든 단계를 완료했어요.</p>'}
             <table class="stat-table">
