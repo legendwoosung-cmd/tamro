@@ -727,3 +727,29 @@ main:focus { outline: none; }
   .my-route { break-inside: avoid; }
   a[href]::after { content: none !important; }
 }
+
+/* =========================================================
+   토스식 원칙 적용 (2026.12.13) — 탐로 색(남색·청록)은 그대로
+   토스의 디자인 시스템·글꼴·색은 쓰지 않고, 정리 원칙만 따른다
+   ========================================================= */
+
+/* 1. 글자·색: 제목은 먹색, 남색은 주요 버튼·로고·길에만 (색은 행동을 가리킬 때만)
+   대비: 먹색 15.9:1, 본문 7.6:1, 보조 5.6:1 (흰 바탕) / 회색 바탕에서도 5.1:1 이상 */
+:root {
+  --text: #1B2230;
+  --text-body: #4A5465;
+  --text-muted: #5F6877;
+  --fs-body: 1.0625rem;
+  --lh-body: 1.6;
+}
+h1, h2, h3 { color: var(--text); letter-spacing: -0.03em; }
+h1 { font-weight: 700; font-size: 1.875rem; }
+h2, h3 { font-weight: 700; }
+.page-head h1 { font-size: 2rem; }
+.join h1 { color: var(--text); }
+.eyebrow { font-size: .9375rem; }
+.row-card h3 { color: var(--text); font-size: 1.1875rem; }
+.step-title { color: var(--text); font-size: 1.875rem; font-weight: 700; }
+.tbl th { font-weight: 600; color: var(--text-muted); }
+.legend { color: var(--text); }
+.tpl b { color: var(--text); }
