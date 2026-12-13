@@ -170,18 +170,8 @@
   }
 
   /* 첫 화면 (아임웹 테마 느낌): 어두운 바탕 + 빛나는 원 + 떠 있는 태그 + 숫자 띠 + 사진 슬라이드 + 배너 + 엇갈린 카드
-     사진은 Unsplash 라이선스(무료 사용) 국내 사진 — 출처는 첫 화면 맨 아래 */
-  const U = (id, w) => 'https://images.unsplash.com/photo-' + id + '?w=' + w + '&q=72&auto=format';
-  const PH = {
-    hall: U('1664357276506-0656304b65f6', 1600),
-    robot: U('1652127691413-6cb8c0304aba', 1200),
-    room: U('1722096651044-932c4fbc36e7', 1400),
-    hands: U('1729284439550-3854e693dd46', 1000)
-  };
-  const CREDITS = '<a href="https://unsplash.com/@ukill" target="_blank" rel="noopener">Kim Ukill</a>(서울의 학교 복도)'
-    + ', <a href="https://unsplash.com/@santesson89" target="_blank" rel="noopener">Andrea De Santis</a>(서울)'
-    + ', <a href="https://unsplash.com/@byquincy" target="_blank" rel="noopener">byquincy</a>(아산 충남삼성고 교실)'
-    + ', <a href="https://unsplash.com/@rubinaajdary" target="_blank" rel="noopener">Rubina Ajdary</a>(서울) — Unsplash';
+     사진은 사이트 안(assets/img)에 저장해 다른 서버 없이 바로 뜬다 */
+  const PH = { room: 'assets/img/classroom.jpg', team: 'assets/img/students.jpg' };
   const PIN = '<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58C10 40 2 31 2 22a22 22 0 0 1 44 0c0 9-8 18-22 36z" fill="currentColor"/><circle cx="24" cy="22" r="8" fill="#0B0D12"/></svg>';
 
   function hxHomeHTML(isDemo) {
@@ -223,19 +213,15 @@
         <div class="hx-bento-in">
           <div class="hx-slider" aria-roledescription="슬라이드" aria-label="탐로가 필요한 이유">
             <figure class="hx-slide on">
-              <img src="${PH.hall}" alt="서울의 한 고등학교 복도" decoding="async">
-              <figcaption><small>WHY TAMRO · 01</small><b>학교 복도처럼, 수행평가에도 정해진 길이 필요해요</b></figcaption>
+              <img src="${PH.room}" alt="햇살이 드는 고등학교 교실의 빈 책상과 의자" decoding="async">
+              <figcaption><small>WHY TAMRO 01</small><b>수행평가가 쌓이는 교실, AI에 맡기면 결과물만 남아요</b></figcaption>
             </figure>
             <figure class="hx-slide" aria-hidden="true">
-              <img src="${PH.robot}" alt="벤치에 앉아 책을 읽는 로봇" loading="lazy" decoding="async">
-              <figcaption><small>WHY TAMRO · 02</small><b>읽기도 쓰기도 AI가 대신할 수 있게 됐어요</b></figcaption>
-            </figure>
-            <figure class="hx-slide" aria-hidden="true">
-              <img src="${PH.room}" alt="태극기가 걸린 고등학교 교실" loading="lazy" decoding="async">
-              <figcaption><small>WHY TAMRO · 03</small><b>그래서 교실에는 ‘AI는 어디까지’의 기준이 필요해요</b></figcaption>
+              <img src="${PH.team}" alt="계단에 앉아 노트북으로 함께 탐구하는 학생들" loading="lazy" decoding="async">
+              <figcaption><small>WHY TAMRO 02</small><b>함께 탐구해도, 내가 판단한 이유는 내 기록으로 남아요</b></figcaption>
             </figure>
             <div class="hx-sl-nav">
-              <span class="hx-count" aria-live="polite">1 / 3</span>
+              <span class="hx-count" aria-live="polite">1 / 2</span>
               <button type="button" class="hx-round" data-sl="prev" aria-label="이전 사진">‹</button>
               <button type="button" class="hx-round" data-sl="play" aria-label="자동 넘김 멈추기">❚❚</button>
               <button type="button" class="hx-round" data-sl="next" aria-label="다음 사진">›</button>
@@ -320,7 +306,7 @@
             <p>선생님은 양식을 만들고 입장 코드를 알려 주면 끝. 학생은 코드와 이름, 4자리 비밀번호로 들어와요.</p>
           </div>
           <article class="hx-role">
-            <img src="${PH.room}" alt="태극기가 걸린 고등학교 교실" loading="lazy" decoding="async">
+            <img src="${PH.room}" alt="햇살이 드는 고등학교 교실" loading="lazy" decoding="async">
             <div class="hx-role-body">
               <h3>교사</h3>
               <ol>
@@ -332,7 +318,7 @@
             </div>
           </article>
           <article class="hx-role">
-            <img class="hands" src="${PH.hands}" alt="종이에 직접 손으로 쓰는 학생" loading="lazy" decoding="async">
+            <img src="${PH.team}" alt="노트북으로 함께 탐구하는 학생들" loading="lazy" decoding="async">
             <div class="hx-role-body">
               <h3>학생</h3>
               <ol>
@@ -344,7 +330,6 @@
             </div>
           </article>
         </div>
-        <p class="hx-credit">사진: ${CREDITS}</p>
       </section>
     </div>`;
   }

@@ -1188,3 +1188,7 @@ body.app-canvas .footer { margin-top: var(--s-12); }
 }
 @media (prefers-reduced-motion: reduce) { .hx-slide { transition: none; } }
 @media print { .hx { display: none; } }
+
+/* 11. 사진 교체: 세로 교실 사진은 책상·창문이 보이게 자르기 */
+.hx-slide:first-of-type img, .hx-role:first-of-type img { object-position: center 68%; }
+.hx-banner-img { object-position: center 60%; height: 0; min-height: 100%; } /* 세로 사진이 배너 높이를 늘리지 않게 */
