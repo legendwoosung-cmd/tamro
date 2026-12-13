@@ -41,7 +41,6 @@
   --dur-ui: 150ms;       /* 버튼·카드 상태 변화 */
   --dur-step: 220ms;     /* 단계 내용 전환 */
   --dur-beam: 500ms;     /* 경로 구간 강조 */
-  --dur-reveal: 280ms;   /* 소개 카드 등장 */
   --ease: cubic-bezier(.2, .7, .2, 1);
 
   /* 글자 */
@@ -246,8 +245,6 @@ main:focus { outline: none; }
 .flow li b { display: block; color: var(--teal-text); font-size: .8125rem; }
 
 /* 첫 진입 페이드 (JS가 한 번만 붙임) */
-.reveal-pending { opacity: 0; transform: translateY(8px); }
-.reveal-in { animation: tamro-fade-up var(--dur-reveal) var(--ease) both; animation-delay: var(--d, 0ms); }
 @keyframes tamro-fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -570,7 +567,6 @@ main:focus { outline: none; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .reveal-pending { opacity: 1; transform: none; }
 }
 
 /* ---------- 인쇄 (리포트 PDF 저장) ---------- */

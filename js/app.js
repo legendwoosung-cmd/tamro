@@ -223,28 +223,6 @@
       </section>
     `);
     $('#demoBtn').addEventListener('click', startDemo);
-    setupReveal();
-  }
-
-  // 소개 카드: 이번 방문에서 처음 화면에 들어올 때 한 번만 짧게 페이드.
-  // 움직임 줄이기 설정이거나 브라우저가 지원하지 않으면 바로 보인다.
-  let revealedOnce = false;
-  function setupReveal() {
-    const els = $$('.reveal', app);
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (revealedOnce || reduce || !('IntersectionObserver' in window) || !els.length) { revealedOnce = true; return; }
-    revealedOnce = true;
-    els.forEach(el => el.classList.add('reveal-pending'));
-    const io = new IntersectionObserver(entries => {
-      entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        en.target.classList.remove('reveal-pending');
-        en.target.classList.add('reveal-in');
-        io.unobserve(en.target);
-      });
-    }, { threshold: 0.15 });
-    els.forEach(el => io.observe(el));
-    cleanups.push(() => io.disconnect());
   }
 
   function routeArt() {
