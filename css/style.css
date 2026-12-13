@@ -404,6 +404,8 @@ main:focus { outline: none; }
 .progress .bar { height: 100%; background: var(--teal-strong); border-radius: var(--r-pill); width: 0; transition: width var(--dur-beam) var(--ease); }
 
 /* 세로 탐구 경로 */
+/* 좁은 화면의 '지금 단계' 막대 (넓은 화면에서는 숨김) */
+.route-toggle { display: none; }
 .route { list-style: none; padding: 0; margin: var(--s-4) 0; }
 .route-step { position: relative; }
 .route-step:not(:last-child)::before,
@@ -590,6 +592,16 @@ main:focus { outline: none; }
   .templates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nav-layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; }
+  .route-toggle {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--s-3);
+    margin-top: var(--s-3); min-height: 48px; padding: var(--s-2) var(--s-4);
+    background: var(--surface-3); border: 0; border-radius: var(--r-md); cursor: pointer;
+    font: inherit; text-align: left; color: var(--text);
+  }
+  .rt-now { font-weight: 800; min-width: 0; }
+  .rt-no { display: block; font-size: .75rem; font-weight: 700; color: var(--teal-text); }
+  .rt-more { flex: none; font-size: .8125rem; font-weight: 700; color: var(--text-muted); }
+  .sidebar:not(.list-open) #stepNav, .sidebar:not(.list-open) > .btn.full { display: none; }
 }
 @media (max-width: 640px) {
   /* 학생 기록 표 → 세로 카드형 (가로 스크롤 없이) */

@@ -969,7 +969,11 @@
               <div class="progress"><div class="bar" id="progBar"></div></div>
               <p class="muted small" id="progText"></p>
             </div>
-            <nav aria-label="탐구 단계">
+            <button type="button" class="route-toggle" id="routeToggle" aria-expanded="false" aria-controls="stepNav">
+              <span class="rt-now" id="rtNow"></span>
+              <span class="rt-more" id="rtMore">전체 단계 보기</span>
+            </button>
+            <nav aria-label="탐구 단계" id="stepNav">
               <ol class="route" id="stepList"></ol>
             </nav>
             <a class="btn ghost full" href="${ctx.base}${esc(a.id)}/report">면접 리포트 미리보기</a>
@@ -987,6 +991,15 @@
           : '<circle cx="14" cy="14" r="7.4" class="' + (role === 'ai' ? 'n-hollow' : 'n-none') + '"/>';
         return '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">' +
           (isCur ? '<circle cx="14" cy="14" r="12.5" class="n-ring"/>' : '') + shape + '</svg>';
+      }
+
+      // 좁은 화면: 단계 목록을 접어 두고 '지금 단계'만 보여 준다 (넓은 화면에서는 항상 펼침)
+      function setListOpen(open) {
+        const side = $('.sidebar'), t = $('#routeToggle');
+        if (!side || !t) return;
+        side.classList.toggle('list-open', open);
+        t.setAttribute('aria-expanded', String(open));
+        $('#rtMore').textContent = open ? '단계 목록 접기' : '전체 단계 보기';
       }
 
       function drawList(opts) {
@@ -1019,8 +1032,10 @@
         const d = doneCount();
         $('#progBar').style.width = Math.round(d / steps.length * 100) + '%';
         $('#progText').textContent = steps.length + '단계 중 ' + d + '단계 완료';
+        $('#rtNow').innerHTML = '<span class="rt-no">' + (cur + 1) + ' / ' + steps.length + '단계</span> ' + esc(steps[cur].title);
         $$('[data-go]').forEach(b => b.addEventListener('click', () => {
           const to = +b.dataset.go;
+          setListOpen(false);
           if (to === cur) return;
           cur = to;
           drawAll({ from: 'list' });
@@ -1231,6 +1246,7 @@
       }
 
       drawAll({ initial: true });
+      $('#routeToggle').addEventListener('click', () => setListOpen(!$('.sidebar').classList.contains('list-open')));
     }).catch(err => studentFail(err, ctx));
   }
 
