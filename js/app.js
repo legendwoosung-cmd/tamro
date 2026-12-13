@@ -574,6 +574,8 @@
             </div>
           </div>
 
+          ${classStats(a, subs)}
+
           <div class="card">
             <div class="card-title-row">
               <h2 class="card-title">학생 기록 <span class="muted">${subs.length}명</span></h2>
@@ -650,6 +652,69 @@
         setTimeout(() => window.scrollTo(0, y), 300);
       });
     }).catch(err => errorView(err.message, '#/teacher', '내 수행 목록으로'));
+  }
+
+
+  // 반 전체 현황: 단계별 완료 학생 수와 단계별 AI 질문 수. 학생 기록이 있을 때만.
+  function classStats(a, subs) {
+    if (!subs.length) return '';
+    const n = subs.length;
+    const asked = r => ((r && r.aiLog) || []).filter(m => m.role === 'user').length;
+    const submitted = subs.filter(s => s.submittedAt).length;
+    let totalAi = 0;
+    const rows = a.steps.map((st, i) => {
+      let done = 0, ai = 0, shortWhy = 0;
+      subs.forEach(s => {
+        const r = (s.steps || {})[st.id];
+        if (r && r.done) done++;
+        ai += asked(r);
+        if (st.aiLevel === 'direct' && r && r.done && (r.reflection || '').trim().length < 40) shortWhy++;
+      });
+      totalAi += ai;
+      return { st, i, done, ai, shortWhy };
+    });
+    const maxAi = Math.max(1, ...rows.map(r => r.ai));
+    // 아직 제출하지 않은 학생마다 '처음으로 완료하지 않은 단계'를 세어, 가장 많이 머물러 있는 단계를 찾는다
+    const at = {};
+    subs.forEach(s => {
+      if (s.submittedAt) return;
+      const k = a.steps.findIndex(st => !((s.steps || {})[st.id] || {}).done);
+      if (k >= 0) at[k] = (at[k] || 0) + 1;
+    });
+    const top = Object.keys(at).map(Number).sort((x, y) => at[y] - at[x] || x - y)[0];
+    const stuck = top === undefined ? null : { i: top, st: a.steps[top], count: at[top] };
+    return `
+          <div class="card class-stats">
+            <div class="card-title-row">
+              <h2 class="card-title">반 전체 현황</h2>
+            </div>
+            <div class="stat-row">
+              <p><b>${n}명</b><span>입장</span></p>
+              <p><b>${submitted}명</b><span>제출</span></p>
+              <p><b>${(totalAi / n).toFixed(1)}회</b><span>학생 1명당 평균 AI 질문</span></p>
+            </div>
+            ${stuck ? `<p class="stat-note">지금 가장 많은 학생이 머물러 있는 단계는 <b>${stuck.i + 1}. ${esc(stuck.st.title)}</b>이에요 (${stuck.count}명).</p>` : '<p class="stat-note">모든 학생이 모든 단계를 완료했어요.</p>'}
+            <table class="stat-table">
+              <caption class="sr-only">단계별 완료 학생 수와 AI 질문 수</caption>
+              <thead><tr><th scope="col">단계</th><th scope="col">완료한 학생</th><th scope="col">AI 질문</th></tr></thead>
+              <tbody>
+              ${rows.map(r => `
+                <tr class="role-${roleOf(r.st.aiLevel)}">
+                  <th scope="row"><span class="st-name">${r.i + 1}. ${esc(r.st.title)}</span> ${levelBadge(r.st.aiLevel, true)}</th>
+                  <td>
+                    <span class="bar"><span class="bar-fill done" style="width:${Math.round(r.done / n * 100)}%"></span></span>
+                    <span class="bar-num">${r.done}/${n}명</span>
+                    ${r.shortWhy ? `<span class="bar-warn">판단 이유 40자 미만 ${r.shortWhy}명</span>` : ''}
+                  </td>
+                  <td>
+                    ${r.st.aiLevel === 'direct'
+                      ? '<span class="muted small">AI 꺼짐</span>'
+                      : `<span class="bar"><span class="bar-fill ai" style="width:${Math.round(r.ai / maxAi * 100)}%"></span></span><span class="bar-num">${r.ai}회</span>`}
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
   }
 
   // 학생 기록을 엑셀에서 바로 열리는 CSV로 (한글이 깨지지 않도록 BOM 포함)
