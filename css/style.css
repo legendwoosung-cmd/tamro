@@ -510,6 +510,24 @@ main:focus { outline: none; }
 .script { background: var(--surface-2); border-radius: var(--r-md); padding: var(--s-4); line-height: 1.8; border-left: 4px solid var(--teal-strong); }
 .row-actions { margin: var(--s-3) 0 var(--s-2); }
 
+/* 리포트: 내 탐구의 길 (단계마다 AI를 어떻게 썼는지) */
+.my-route { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: relative; }
+.my-route::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--navy); }
+.mr-step { position: relative; display: grid; gap: 2px; padding-right: var(--s-2); font-size: .8125rem; }
+.mr-node { display: block; width: 18px; height: 18px; background: #fff; border-radius: 50%; position: relative; }
+.mr-node .glyph { width: 18px; height: 18px; }
+.mr-title { margin-top: var(--s-2); font-weight: 700; color: var(--text); line-height: 1.4; }
+.mr-what { color: var(--text-muted); }
+.mr-step.role-direct.is-done .mr-what { color: var(--teal-text); font-weight: 700; }
+.mr-step:not(.is-done) .mr-title, .mr-step:not(.is-done) .mr-what { color: var(--text-muted); font-weight: 400; }
+@media (max-width: 640px) {
+  .my-route { grid-auto-flow: row; gap: var(--s-3); }
+  .my-route::before { left: 7px; right: auto; top: 4px; bottom: 4px; width: 4px; height: auto; }
+  .mr-step { grid-template-columns: 18px minmax(0, 1fr); column-gap: var(--s-3); }
+  .mr-node { grid-row: span 2; }
+  .mr-title { margin-top: 0; }
+}
+
 /* 반 전체 현황 (교사) */
 .class-stats .stat-row { display: flex; flex-wrap: wrap; gap: var(--s-8); margin: 0 0 var(--s-4); }
 .stat-row p { margin: 0; display: grid; }

@@ -1285,6 +1285,26 @@
             <div class="stat"><span class="stat-num">${st.aiMessages}회</span><span class="stat-label">AI에게 질문</span></div>
           </div>
 
+          <div class="card">
+            <h2 class="card-title">내 탐구의 길</h2>
+            <p class="muted small">단계마다 AI를 어떻게 썼는지예요. 면접에서 “AI는 어디까지 썼나요?”라고 물으면 이 길을 따라 설명하면 돼요.</p>
+            <ol class="my-route">
+              ${a.steps.map((stp, i) => {
+                const r = submission.steps[stp.id] || {};
+                const asked = (r.aiLog || []).filter(m => m.role === 'user').length;
+                const role = roleOf(stp.aiLevel);
+                const what = !r.done ? '아직 완료하지 않음'
+                  : role === 'direct' ? 'AI 없이 직접 판단'
+                  : asked ? 'AI에게 ' + asked + '번 질문' : 'AI 없이 완료';
+                return `<li class="mr-step role-${role}${r.done ? ' is-done' : ''}">
+                  <span class="mr-node" aria-hidden="true">${glyph(stp.aiLevel, 18)}</span>
+                  <span class="mr-title">${i + 1}. ${esc(stp.title)}</span>
+                  <span class="mr-what">${esc(what)}</span>
+                </li>`;
+              }).join('')}
+            </ol>
+          </div>
+
           ${rep.missing.length ? `
           <div class="card warn">
             <b>아직 비어 있는 직접 단계가 있어요</b>
