@@ -299,6 +299,52 @@
         </div>
       </section>
 
+      <section class="hx-story" aria-labelledby="hxStory">
+        <div class="hx-wrap">
+          <p class="hx-eyebrow">Our Story</p>
+          <h2 id="hxStory">실패에서 찾은 길, 탐로가 오기까지</h2>
+          <p class="hx-story-sub">빈 원은 접은 아이디어, 찬 원은 탐로가 걸어온 길이에요.</p>
+          <ol class="hx-timeline">
+            <li class="tl-past">
+              <span class="tl-mark" aria-hidden="true"></span>
+              <p class="tl-date">2026 여름</p>
+              <h3>루미블럭</h3>
+              <p>사람 눈과 카메라가 보는 방식의 차이를 이용한 촬영 방지 시험지 소재를 구상했어요.</p>
+            </li>
+            <li class="tl-past">
+              <span class="tl-mark" aria-hidden="true"></span>
+              <p class="tl-date">2026 가을</p>
+              <h3>MIRAGE(미라주)</h3>
+              <p>AI가 읽지 못하는 보안 인쇄를 실제로 출력해 여러 번 시험했지만, 기술의 벽에 막혀 접었어요.</p>
+            </li>
+            <li class="tl-now">
+              <span class="tl-mark" aria-hidden="true"></span>
+              <p class="tl-date">2026. 11. 30</p>
+              <h3>탐로로 전환</h3>
+              <p>과목마다 수행평가가 늘며 친구들이 AI에 기대고, 면접에서 자기 탐구를 설명하지 못하는 문제를 우리 학교에서 발견했어요.</p>
+            </li>
+            <li class="tl-now">
+              <span class="tl-mark" aria-hidden="true"></span>
+              <p class="tl-date">2026. 12</p>
+              <h3>첫 판매 16명</h3>
+              <p>월 구독형을 계획했지만 시간이 부족해, 12,000원 평생 이용권으로 16명(대부분 학생)에게 먼저 판매했어요.</p>
+            </li>
+            <li class="tl-now">
+              <span class="tl-mark" aria-hidden="true"></span>
+              <p class="tl-date">2026. 12. 13</p>
+              <h3>사이트 완성</h3>
+              <p>교사용 반 전체 현황, 면접 리포트, 이용권 결제(학생 9,900원 · 교사 19,900원, 지금은 테스트 결제)를 더해 예선에 제출했어요.</p>
+            </li>
+            <li class="tl-next">
+              <span class="tl-mark" aria-hidden="true">${PIN}</span>
+              <p class="tl-date">다음</p>
+              <h3>실제 결제와 구독</h3>
+              <p>사업자등록 후 실제 결제로 바꾸고, 월 구독형과 실제 AI 연결을 준비해요.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
       <section class="hx-policy" aria-labelledby="hxPolicy">
         <div class="hx-policy-in">
           <div class="hx-policy-head">

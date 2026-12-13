@@ -1211,3 +1211,28 @@ body.app-canvas .footer { margin-top: var(--s-12); }
   .hx-video-head { grid-template-columns: minmax(0, 1fr); }
   .hx-video-frame { border-radius: 18px; }
 }
+
+/* 13. 탐로의 발전 과정: 탐로의 길 모양 타임라인 (빈 원 = 접은 아이디어, 찬 원 = 탐로, 핀 = 다음) */
+.hx-light { padding-bottom: 120px; }
+.hx-story { background: #fff; padding: 40px 24px 128px; color: var(--text); }
+.hx-story h2 { margin: 0; color: #0B0D12; font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 800; }
+.hx-story-sub { margin: var(--s-3) 0 0; color: var(--text-muted); font-size: .9375rem; }
+.hx-timeline { list-style: none; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; margin: 56px 0 0; padding: 0; }
+.hx-timeline::before { content: ""; position: absolute; left: 12px; right: 12px; top: 11px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #C9CFD8 0 32%, var(--hx-acc-2) 32% 100%); }
+.hx-timeline li { position: relative; }
+.tl-mark { position: relative; display: block; width: 26px; height: 26px; border-radius: 50%; margin-bottom: 18px; background: #fff; border: 4px solid #9AA3B0; }
+.tl-now .tl-mark { background: var(--hx-acc-2); border-color: var(--hx-acc-2); box-shadow: 0 0 0 6px color-mix(in srgb, var(--hx-acc) 25%, transparent); }
+.tl-next .tl-mark { width: 26px; height: 32px; margin-top: -6px; border: 0; border-radius: 0; background: none; color: var(--hx-acc-2); }
+.tl-next .tl-mark svg { width: 26px; height: 32px; display: block; }
+.tl-date { margin: 0; font-size: .8125rem; font-weight: 700; color: var(--hx-acc-text); }
+.tl-past .tl-date { color: var(--text-muted); }
+.hx-timeline h3 { margin: 6px 0 0; color: #0B0D12; font-size: 1.125rem; font-weight: 800; }
+.tl-past h3 { color: #4A5465; }
+.hx-timeline li > p:last-child { margin: var(--s-2) 0 0; color: var(--text-body); font-size: .875rem; line-height: 1.65; }
+@media (max-width: 900px) {
+  .hx-story { padding: 24px 16px 96px; }
+  .hx-timeline { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 40px; padding-left: 44px; }
+  .hx-timeline::before { left: 11px; right: auto; top: 6px; bottom: 6px; width: 4px; height: auto; background: linear-gradient(180deg, #C9CFD8 0 30%, var(--hx-acc-2) 30% 100%); }
+  .tl-mark { position: absolute; left: -44px; top: 0; margin: 0; }
+  .tl-next .tl-mark { margin-top: -4px; }
+}
