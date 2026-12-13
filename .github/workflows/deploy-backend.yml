@@ -92,12 +92,12 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           if [ -n "$GEMINI_API_KEY" ]; then
-            supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref "$PROJECT_REF"
+            supabase secrets set GEMINI_API_KEY="$GEMINI_API_KEY" --project-ref "$PROJECT_REF" --yes
           else
             echo "AI 키가 없어요. AI 도우미와 리포트는 기본 도우미(규칙 기반)로 동작합니다."
           fi
           if [ -n "$TOSS_SECRET_KEY" ]; then
-            supabase secrets set TOSS_SECRET_KEY="$TOSS_SECRET_KEY" --project-ref "$PROJECT_REF"
+            supabase secrets set TOSS_SECRET_KEY="$TOSS_SECRET_KEY" --project-ref "$PROJECT_REF" --yes
           else
             echo "토스페이먼츠 시크릿 키가 없어요. 이용권 결제는 '준비 중'으로 보입니다."
           fi
