@@ -37,13 +37,13 @@ window.TamroData = (function () {
       name: '탐구 보고서',
       desc: '과학·사회 탐구, 실험 보고서',
       steps: [
-        { title: '주제 정하기', aiLevel: 'free', task: '관심 있는 현상이나 질문 후보를 3개 이상 모으고 그중 하나를 고릅니다.', recordPrompt: '고른 주제와 후보들' },
-        { title: '배경 자료 조사', aiLevel: 'free', task: '주제와 관련된 개념과 선행 연구를 찾아 핵심만 정리합니다.', recordPrompt: '핵심 자료 요약' },
-        { title: '탐구 질문과 가설', aiLevel: 'direct', task: '확인하고 싶은 질문을 한 문장으로 쓰고, 예상 결과(가설)를 세웁니다.', recordPrompt: '탐구 질문과 가설' },
-        { title: '탐구 방법 설계', aiLevel: 'assist', task: '실험·조사 방법을 정하고, 바꿀 변인과 고정할 변인을 구분합니다.', recordPrompt: '탐구 방법과 변인' },
-        { title: '결과 분석과 해석', aiLevel: 'direct', task: '얻은 결과를 표나 그래프로 정리하고 무엇을 뜻하는지 해석합니다.', recordPrompt: '결과와 해석' },
-        { title: '결론과 성찰', aiLevel: 'direct', task: '가설이 맞았는지, 탐구의 한계와 다음에 해 볼 탐구를 정리합니다.', recordPrompt: '결론, 한계, 다음 탐구' },
-        { title: '보고서 다듬기', aiLevel: 'assist', task: '전체 보고서의 구성과 문장을 다듬습니다.', recordPrompt: '최종 보고서 (붙여넣기)' }
+        { title: '주제 정하기', aiLevel: 'free', task: '관심 있는 현상이나 질문 후보를 3개 이상 모으고 그중 하나를 골라요.', recordPrompt: '고른 주제와 후보들' },
+        { title: '배경 자료 조사', aiLevel: 'free', task: '주제와 관련된 개념과 선행 연구를 찾아 핵심만 정리해요.', recordPrompt: '핵심 자료 요약' },
+        { title: '탐구 질문과 가설', aiLevel: 'direct', task: '확인하고 싶은 질문을 한 문장으로 쓰고, 예상 결과(가설)를 세워요.', recordPrompt: '탐구 질문과 가설' },
+        { title: '탐구 방법 설계', aiLevel: 'assist', task: '실험·조사 방법을 정하고, 바꿀 변인과 고정할 변인을 구분해요.', recordPrompt: '탐구 방법과 변인' },
+        { title: '결과 분석과 해석', aiLevel: 'direct', task: '얻은 결과를 표나 그래프로 정리하고 무엇을 뜻하는지 해석해요.', recordPrompt: '결과와 해석' },
+        { title: '결론과 성찰', aiLevel: 'direct', task: '가설이 맞았는지, 탐구의 한계와 다음에 해 볼 탐구를 정리해요.', recordPrompt: '결론, 한계, 다음 탐구' },
+        { title: '보고서 다듬기', aiLevel: 'assist', task: '전체 보고서의 구성과 문장을 다듬어요.', recordPrompt: '최종 보고서 (붙여넣기)' }
       ]
     },
     {
@@ -51,11 +51,11 @@ window.TamroData = (function () {
       name: '칼럼·논술',
       desc: '인물 칼럼, 주장하는 글',
       steps: [
-        { title: '인물·주제 조사', aiLevel: 'free', task: '다룰 인물이나 주제의 생애, 배경, 쟁점을 조사합니다.', recordPrompt: '조사한 내용 요약' },
-        { title: '나의 관점 정하기', aiLevel: 'direct', task: '이 글에서 내가 말하고 싶은 핵심 주장을 한 문장으로 정합니다.', recordPrompt: '핵심 주장' },
-        { title: '근거 고르기', aiLevel: 'assist', task: '주장을 뒷받침할 근거 2~3개를 고르고 순서를 정합니다.', recordPrompt: '근거와 글의 순서' },
-        { title: '초안 쓰기', aiLevel: 'direct', task: 'AI 없이 처음부터 끝까지 초안을 씁니다.', recordPrompt: '초안' },
-        { title: '퇴고', aiLevel: 'assist', task: '초안을 다시 읽고 표현과 논리를 다듬습니다.', recordPrompt: '최종 글 (붙여넣기)' }
+        { title: '인물·주제 조사', aiLevel: 'free', task: '다룰 인물이나 주제의 생애, 배경, 쟁점을 조사해요.', recordPrompt: '조사한 내용 요약' },
+        { title: '나의 관점 정하기', aiLevel: 'direct', task: '이 글에서 내가 말하고 싶은 핵심 주장을 한 문장으로 정해요.', recordPrompt: '핵심 주장' },
+        { title: '근거 고르기', aiLevel: 'assist', task: '주장을 뒷받침할 근거 2~3개를 고르고 순서를 정해요.', recordPrompt: '근거와 글의 순서' },
+        { title: '초안 쓰기', aiLevel: 'direct', task: 'AI 없이 처음부터 끝까지 초안을 써요.', recordPrompt: '초안' },
+        { title: '퇴고', aiLevel: 'assist', task: '초안을 다시 읽고 표현과 논리를 다듬어요.', recordPrompt: '최종 글 (붙여넣기)' }
       ]
     },
     {
@@ -63,11 +63,11 @@ window.TamroData = (function () {
       name: '통계 포스터',
       desc: '자료 수집·분석, 그래프 해석',
       steps: [
-        { title: '주제와 자료 찾기', aiLevel: 'free', task: '관심 주제를 정하고 공공데이터 등 쓸 수 있는 자료를 찾습니다.', recordPrompt: '주제와 자료' },
-        { title: '통계적 질문 세우기', aiLevel: 'direct', task: '자료로 답할 수 있는 질문을 한 문장으로 세웁니다.', recordPrompt: '통계적 질문' },
-        { title: '자료 정리와 그래프', aiLevel: 'assist', task: '자료를 정리하고 질문에 맞는 그래프를 고릅니다.', recordPrompt: '정리한 자료와 그래프 설명' },
-        { title: '해석과 결론', aiLevel: 'direct', task: '그래프가 보여 주는 것을 해석하고 질문에 대한 답을 씁니다.', recordPrompt: '해석과 결론' },
-        { title: '포스터 다듬기', aiLevel: 'assist', task: '포스터의 제목, 배치, 문장을 다듬습니다.', recordPrompt: '포스터 문구' }
+        { title: '주제와 자료 찾기', aiLevel: 'free', task: '관심 주제를 정하고 공공데이터 등 쓸 수 있는 자료를 찾아요.', recordPrompt: '주제와 자료' },
+        { title: '통계적 질문 세우기', aiLevel: 'direct', task: '자료로 답할 수 있는 질문을 한 문장으로 세워요.', recordPrompt: '통계적 질문' },
+        { title: '자료 정리와 그래프', aiLevel: 'assist', task: '자료를 정리하고 질문에 맞는 그래프를 골라요.', recordPrompt: '정리한 자료와 그래프 설명' },
+        { title: '해석과 결론', aiLevel: 'direct', task: '그래프가 보여 주는 것을 해석하고 질문에 대한 답을 써요.', recordPrompt: '해석과 결론' },
+        { title: '포스터 다듬기', aiLevel: 'assist', task: '포스터의 제목, 배치, 문장을 다듬어요.', recordPrompt: '포스터 문구' }
       ]
     },
     {

@@ -216,7 +216,7 @@
         return this.createAssignment({
           title: '물질과 에너지 탐구보고서',
           subject: '물질과 에너지',
-          description: '생활 속 현상에서 질문을 찾아 실험이나 자료로 탐구하고 보고서를 작성합니다.',
+          description: '생활 속 현상에서 질문을 찾아 실험이나 자료로 탐구하고 보고서를 작성해요.',
           dueDate: '',
           isDemo: true,
           steps: clone(t.steps)
