@@ -165,61 +165,107 @@
 
   function viewHome() {
     setNav('home');
+    const station = (kind, label, title, body, mock) => `
+          <li class="station st-${kind}">
+            <span class="st-mark" aria-hidden="true"></span>
+            <div class="st-text">
+              <p class="st-label">${label}</p>
+              <h3>${title}</h3>
+              ${body}
+            </div>
+            ${mock ? `<div class="st-mock" aria-hidden="true">${mock}</div>` : ''}
+          </li>`;
     render(`
       <section class="hero">
         <div class="hero-text">
-          <p class="eyebrow">수행평가 AI 활용 내비게이션</p>
+          <p class="hero-kind">수행평가 AI 활용 내비게이션</p>
           <h1>AI는 어디까지,<br><span class="accent">나는 어디부터.</span></h1>
-          <p class="lead">선생님이 단계별로 AI 사용 범위를 정하면, 학생은 그 길을 따라 탐구하고
-          직접 한 부분을 기록해요. 기록은 그대로 <b>면접 대비 리포트</b>가 됩니다.</p>
+          <p class="lead">선생님이 단계마다 AI 사용 범위를 정하면, 학생은 그 길을 따라 탐구하고
+          직접 판단한 부분을 기록해요. 기록은 그대로 <b>면접 대비 리포트</b>가 됩니다.</p>
           <div class="cta">
             <a class="btn primary lg" href="#/teacher/new">교사: 수행 양식 만들기</a>
             <a class="btn lg" href="#/join">학생: 입장 코드로 시작</a>
           </div>
-          <button type="button" class="link-btn" id="demoBtn">예시 수행으로 바로 체험해 보기 →</button>
+          <button type="button" class="link-btn" id="demoBtn">예시 수행으로 바로 체험해 보기</button>
           ${API.isDemo() ? '' : '<p class="muted small demo-note">체험은 로그인 없이 바로 시작하고, 기록은 이 기기에만 저장돼요.</p>'}
         </div>
         <div class="hero-art" aria-hidden="true">${routeArt()}</div>
       </section>
 
-      <section class="page">
-        <h2 class="section-title">이런 문제를 풀어요</h2>
-        <div class="grid3">
-          <div class="card feature reveal" style="--d:0ms">
-            <div class="num">01</div>
-            <h3>수행이 많을수록 AI에 맡겨요</h3>
-            <p>과목마다 수행이 쌓이면 결과물만 남고, 내가 무엇을 했는지는 남지 않아요.</p>
-          </div>
-          <div class="card feature reveal" style="--d:50ms">
-            <div class="num">02</div>
-            <h3>면접에서 내 활동을 설명 못 해요</h3>
-            <p>생기부에 적힌 탐구인데 "왜 그렇게 했나요?"라는 질문에 답하지 못해요.</p>
-          </div>
-          <div class="card feature reveal" style="--d:100ms">
-            <div class="num">03</div>
-            <h3>선생님은 확인할 방법이 없어요</h3>
-            <p>AI를 어디에 얼마나 썼는지 프롬프트와 출처를 하나하나 확인하기 어려워요.</p>
-          </div>
-        </div>
-
-        <h2 class="section-title">탐로의 세 가지 AI 수준</h2>
-        <div class="grid3">
-          ${['free', 'assist', 'direct'].map((k, i) => `
-            <div class="card level-card reveal" style="--d:${i * 50}ms">
-              ${levelBadge(k)}
-              <h3>${esc(LEVELS[k].title)}</h3>
-              <p>${esc(LEVELS[k].desc)}</p>
-            </div>`).join('')}
-        </div>
-
-        <h2 class="section-title">이렇게 흘러가요</h2>
-        <ol class="flow">
-          <li class="reveal" style="--d:0ms"><b>교사</b> 수행을 단계로 나누고 단계마다 AI 수준을 정해요</li>
-          <li class="reveal" style="--d:30ms"><b>교사</b> 입장 코드를 학생들에게 공유해요</li>
-          <li class="reveal" style="--d:60ms"><b>학생</b> 내비게이션을 따라 단계별로 탐구하고 기록해요</li>
-          <li class="reveal" style="--d:90ms"><b>학생</b> 제출하면 면접 대비 리포트를 받아요</li>
-          <li class="reveal" style="--d:120ms"><b>교사</b> 학생별 기록을 보고 채점과 세특 근거로 써요</li>
+      <section class="route-page" aria-labelledby="routeTitle">
+        <h2 id="routeTitle" class="home-route-title">수행평가 하나가 지나가는 길</h2>
+        <ol class="route-line">
+          ${station('start', '출발', '지금 수행평가에서 생기는 일',
+            `<ul class="plain-list">
+              <li>과목마다 수행이 쌓이면 AI에 맡기고, 결과물만 남아요.</li>
+              <li>면접에서 “왜 그렇게 했나요?”라는 질문에 내 탐구를 설명하지 못해요.</li>
+              <li>선생님은 AI를 어디에 얼마나 썼는지 확인할 방법이 없어요.</li>
+            </ul>`, '')}
+          ${station('free', levelBadge('free'), esc(LEVELS.free.title),
+            `<p>주제 정하기, 자료 찾기처럼 AI가 도움이 되는 단계예요. 도우미와 나눈 대화는 선생님께 기록으로 남고, 찾은 자료는 출처 칸에 적어요.</p>`,
+            `<div class="mock-chat">
+              <p class="bubble me">교실에서 측정할 수 있는 탐구 주제 후보를 추천해 줘</p>
+              <p class="bubble ai">CO₂ 농도와 환기, 조도와 집중도처럼 직접 잴 수 있는 주제부터 살펴보세요. 참고한 자료는 출처 칸에 꼭 남겨 주세요.</p>
+              <p class="mock-foot">대화 1회 · 선생님께 기록됨</p>
+            </div>`)}
+          ${station('assist', levelBadge('assist'), esc(LEVELS.assist.title),
+            `<p>방법 설계, 퇴고처럼 내 생각이 먼저여야 하는 단계예요. 초안 없이 피드백을 달라고 하면 도우미는 먼저 써 보라고 안내하고, 대신 써 주지 않아요.</p>`,
+            `<div class="mock-chat">
+              <p class="bubble me">피드백 주세요</p>
+              <p class="bubble ai">직접 쓴 초안이 있어야 피드백을 줄 수 있어요. 작업 칸에 먼저 내 생각을 적고 다시 요청해 주세요.</p>
+              <p class="mock-foot">초안 없음 · 피드백 보류</p>
+            </div>`)}
+          ${station('direct', levelBadge('direct'), esc(LEVELS.direct.title),
+            `<p>탐구 질문, 결과 해석처럼 면접에서 “왜?”라고 물을 결정은 이 단계에 둬요. 도우미가 꺼지고, 판단한 이유를 20자 이상 적어야 완료돼요. 이 규칙은 서버가 지켜서 화면을 조작해도 넘어갈 수 없어요.</p>`,
+            `<div class="mock-field">
+              <p class="mock-off">이 단계에서는 AI 도우미가 꺼져 있어요</p>
+              <p class="mock-label">왜 이렇게 판단했나요? <span class="req">필수</span></p>
+              <p class="mock-input">같은 교시끼리만 비교해야 시간대 영향을 뺄 수 있다고 판단해서 교시별로 나누어 해석했다.</p>
+              <p class="mock-foot ok">좋아요, 48자</p>
+            </div>`)}
+          ${station('goal', '도착', '면접 대비 리포트',
+            `<p>제출하면 기록이 리포트로 정리돼요. 내가 직접 내린 결정과 그 이유, 예상 면접 질문 5개, 1분 답변 대본이 담겨요. 인쇄하거나 PDF로 저장할 수 있어요.</p>`,
+            `<div class="mock-report">
+              <p class="mock-label">내가 직접 한 결정</p>
+              <p><b>탐구 질문과 가설</b><br>쉬는 시간 창문 환기가 수업 중 CO₂ 농도를 얼마나 낮추는가?</p>
+              <p class="mock-label">예상 질문</p>
+              <p>“왜 교시별로 나누어 비교했나요?”</p>
+            </div>`)}
         </ol>
+      </section>
+
+      <section class="policy">
+        <div class="policy-inner">
+          <h2>교육부 방안을 수업에서 그대로 실행해요</h2>
+          <p class="policy-quote">교육부는 2025년 12월, 수행평가에서 AI를 일률적으로 금지하기보다 평가 목적에 따라 허용 범위를 정하고 AI 활용 여부와 출처를 표시하도록 하는 관리 방안을 마련했어요.</p>
+          <dl class="policy-map">
+            <div><dt>평가 목적에 따라 허용 범위를 정한다</dt><dd>단계마다 AI 자유 · AI 보조 · 직접 탐구 중 하나를 고른다</dd></div>
+            <div><dt>AI 활용 여부와 출처를 표시한다</dt><dd>도우미 대화가 자동으로 기록되고, 자료 단계에는 출처 칸이 있다</dd></div>
+            <div><dt>교사가 과정을 확인한다</dt><dd>학생별 단계 기록, AI 대화 횟수, 판단 이유를 보고 엑셀로 내려받는다</dd></div>
+          </dl>
+          <p class="policy-src">출처: 파이낸셜뉴스·뉴시스, 2026. 11. 18.</p>
+        </div>
+      </section>
+
+      <section class="roles">
+        <div class="role-col">
+          <h2>교사</h2>
+          <ol class="role-steps">
+            <li>템플릿을 고르고 단계마다 AI 수준을 정해요</li>
+            <li>입장 코드를 학생들에게 알려 줘요</li>
+            <li>학생별 기록을 보고 채점과 세특 근거로 써요</li>
+          </ol>
+          <a class="btn primary" href="#/teacher/new">수행 양식 만들기</a>
+        </div>
+        <div class="role-col">
+          <h2>학생</h2>
+          <ol class="role-steps">
+            <li>입장 코드와 이름, 4자리 비밀번호로 들어와요</li>
+            <li>내비게이션을 따라 단계별로 탐구하고 기록해요</li>
+            <li>제출하고 면접 대비 리포트를 받아요</li>
+          </ol>
+          <a class="btn" href="#/join">입장 코드로 시작</a>
+        </div>
       </section>
     `);
     $('#demoBtn').addEventListener('click', startDemo);

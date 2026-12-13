@@ -225,30 +225,67 @@ main:focus { outline: none; }
 .art-label { font-size: 13px; font-weight: 700; fill: var(--text-muted); font-family: inherit; }
 .art-label.strong { fill: var(--teal-text); }
 
-.feature .num { font-weight: 800; color: var(--teal-text); font-size: .875rem; margin-bottom: var(--s-2); }
-.feature p, .level-card p { color: var(--text-muted); margin: 0; }
-.level-card h3 { margin-top: var(--s-3); }
-.flow {
-  list-style: none; counter-reset: f; padding: 0; margin: 0;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-3);
+/* 소개: 한 줄의 길. 빈 원 = AI와 함께, 찬 원 = 직접 탐구, 핀 = 도착 */
+.hero-kind { color: var(--teal-text); font-weight: 700; margin: 0 0 var(--s-3); }
+.hero h1 { font-size: clamp(2.25rem, 5.4vw, 3.75rem); line-height: 1.15; }
+.route-page { max-width: 1080px; margin: 0 auto; padding: var(--s-12) clamp(16px, 4vw, 40px) var(--s-16); }
+.home-route-title { font-size: clamp(1.5rem, 2.6vw, 1.875rem); font-weight: 800; color: var(--navy); letter-spacing: -0.02em; margin: 0 0 var(--s-10); }
+.route-line { list-style: none; margin: 0; padding: 0; position: relative; }
+.route-line::before { /* 길 */
+  content: ""; position: absolute; left: 13px; top: 14px; bottom: 40px;
+  width: 6px; border-radius: 3px; background: var(--navy);
 }
-.flow li {
-  counter-increment: f; position: relative;
-  background: #fff; border: 1px solid var(--line); border-radius: var(--r-md);
-  padding: var(--s-10) var(--s-4) var(--s-4); font-size: .9375rem;
+.station {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-8); align-items: start; padding: 0 0 var(--s-16) 64px;
 }
-.flow li::before {
-  content: counter(f); position: absolute; top: var(--s-3); left: var(--s-4);
-  width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff;
-  font-size: .75rem; font-weight: 700; display: grid; place-items: center;
-}
-.flow li b { display: block; color: var(--teal-text); font-size: .8125rem; }
+.station:last-child { padding-bottom: 0; }
+.st-mark { position: absolute; left: 0; top: 2px; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 6px solid var(--navy); box-sizing: border-box; }
+.st-start .st-mark { width: 20px; height: 20px; left: 6px; top: 8px; border: 0; background: var(--navy); }
+.st-direct .st-mark { background: var(--teal-strong); border-color: var(--teal-strong); }
+.st-goal .st-mark { border: 0; background: none; width: 40px; height: 48px; left: -4px; top: -12px;
+  background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 60'%3E%3Cpath d='M24 58C10 40 2 31 2 22a22 22 0 0 1 44 0c0 9-8 18-22 36z' fill='%230F8F82'/%3E%3Ccircle cx='24' cy='22' r='8' fill='%23fff'/%3E%3C/svg%3E"); }
+.st-label { margin: 0 0 var(--s-2); font-weight: 700; color: var(--text-muted); }
+.st-text h3 { font-size: 1.375rem; font-weight: 800; color: var(--navy); letter-spacing: -0.01em; margin: 0 0 var(--s-3); line-height: 1.4; }
+.st-text p { color: var(--text-body); margin: 0; max-width: 34em; }
+.st-direct .st-text h3, .st-goal .st-text h3 { color: var(--teal-text); }
+.st-start { grid-template-columns: minmax(0, 1fr); }
+.plain-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-3); max-width: 40em; }
+.plain-list li { color: var(--text-body); font-size: 1.0625rem; padding-left: var(--s-4); position: relative; }
+.plain-list li::before { content: ""; position: absolute; left: 0; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: var(--path-idle); }
 
-/* 첫 진입 페이드 (JS가 한 번만 붙임) */
-@keyframes tamro-fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
+/* 길 옆의 작은 화면: 실제 화면의 한 순간 */
+.st-mock > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); display: grid; gap: var(--s-3); }
+.st-direct .st-mock > div, .st-goal .st-mock > div { background: var(--teal-tint); border-color: var(--teal-line); }
+.st-mock p { margin: 0; font-size: .9375rem; line-height: 1.6; }
+.bubble { padding: var(--s-3) var(--s-4); border-radius: var(--r-md); max-width: 88%; }
+.bubble.me { justify-self: end; background: var(--navy); color: #fff; border-bottom-right-radius: 4px; }
+.bubble.ai { justify-self: start; background: #fff; color: var(--text-body); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.mock-foot { font-size: .8125rem !important; color: var(--text-muted); }
+.mock-foot.ok { color: var(--teal-text); font-weight: 700; }
+.mock-off { font-weight: 700; color: var(--teal-text); }
+.mock-label { font-weight: 700; color: var(--navy); font-size: .875rem !important; }
+.mock-input { background: #fff; border: 2px solid var(--teal-strong); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); color: var(--text-body); }
+.mock-report p:not(.mock-label) { background: #fff; border-radius: var(--r-md); padding: var(--s-3) var(--s-4); color: var(--text-body); }
+
+/* 교육부 방안과의 연결 */
+.policy { background: var(--navy); color: #fff; }
+.policy-inner { max-width: 1080px; margin: 0 auto; padding: var(--s-16) clamp(16px, 4vw, 40px); }
+.policy h2 { color: #fff; font-size: clamp(1.5rem, 2.6vw, 1.875rem); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 var(--s-4); }
+.policy-quote { color: #D9DEEA; font-size: 1.0625rem; max-width: 46em; margin: 0 0 var(--s-8); }
+.policy-map { margin: 0; display: grid; gap: 0; border-top: 1px solid rgba(255,255,255,.18); }
+.policy-map > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); padding: var(--s-4) 0; border-bottom: 1px solid rgba(255,255,255,.18); }
+.policy-map dt { color: #D9DEEA; }
+.policy-map dd { margin: 0; color: #fff; font-weight: 700; }
+.policy-map dd::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--teal-brand); margin-right: var(--s-3); vertical-align: .05em; }
+.policy-src { margin: var(--s-4) 0 0; font-size: .8125rem; color: #AEB6CB; }
+
+/* 교사 · 학생 */
+.roles { max-width: 1080px; margin: 0 auto; padding: var(--s-16) clamp(16px, 4vw, 40px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-12); }
+.role-col h2 { font-size: 1.5rem; font-weight: 800; color: var(--navy); margin: 0 0 var(--s-4); }
+.role-steps { margin: 0 0 var(--s-6); padding-left: 1.4em; display: grid; gap: var(--s-2); color: var(--text-body); }
+.role-steps li::marker { color: var(--teal-text); font-weight: 800; }
+
 
 /* ---------- 교사: 목록 ---------- */
 .list { display: flex; flex-direction: column; gap: var(--s-3); }
@@ -521,8 +558,10 @@ main:focus { outline: none; }
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); padding-top: var(--s-10); }
   .hero-art { max-width: 420px; width: 100%; }
+  .station { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); padding-left: 52px; padding-bottom: var(--s-12); }
+  .policy-map > div, .roles { grid-template-columns: minmax(0, 1fr); }
+  .policy-map > div { gap: var(--s-1); }
   .grid3, .grid-2-1 { grid-template-columns: minmax(0, 1fr); }
-  .flow { grid-template-columns: minmax(0, 1fr); }
   .templates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nav-layout { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; }
