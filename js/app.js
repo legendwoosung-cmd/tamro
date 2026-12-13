@@ -1088,6 +1088,12 @@
               <span>${cur + 1} / ${steps.length}단계</span>
               <span id="saveState">${sub.updatedAt ? '저장됨' : ''}</span>
             </div>
+            <div class="mini-route" aria-hidden="true">
+              ${steps.map((st, i) => {
+                const d = !!(sub.steps[st.id] && sub.steps[st.id].done);
+                return `<span class="mr-dot role-${roleOf(st.aiLevel)}${d ? ' done' : ''}${i === cur ? ' cur' : ''}${i > cur && !d ? ' ahead' : ''}"></span>`;
+              }).join('<span class="mr-seg"></span>')}<span class="mr-seg"></span><span class="mr-goal"></span>
+            </div>
             <h1 class="step-title" id="stepTitle" tabindex="-1">${esc(s.title)}</h1>
             <div class="level-banner lv-${s.aiLevel} role-${roleOf(s.aiLevel)}">
               <span class="banner-glyph">${glyph(s.aiLevel, 20)}</span>
@@ -1115,7 +1121,7 @@
               <button type="button" class="btn" id="prevBtn" ${cur === 0 ? 'disabled' : ''}>← 이전</button>
               <div class="spacer"></div>
               ${r.done ? '<span class="pill ok">' + CHECK + '완료한 단계</span>' : ''}
-              <button type="button" class="btn primary" id="doneBtn">${r.done ? (isLast ? '수정 저장' : '다음 단계 →') : (isLast ? '이 단계 완료' : '완료하고 다음 →')}</button>
+              <button type="button" class="btn primary" id="doneBtn">${r.done ? (isLast ? '수정 저장' : '다음 단계: ' + (cur + 2) + '. ' + esc(next.title)) : (isLast ? '이 단계 완료' : '완료하고 다음: ' + (cur + 2) + '. ' + esc(next.title))}</button>
             </div>
             ${next ? `<p class="next-hint">다음 단계 <b>${cur + 2}. ${esc(next.title)}</b> ${levelBadge(next.aiLevel, true)}</p>` : ''}
             ${allDone ? `

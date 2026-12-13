@@ -415,6 +415,19 @@ main:focus { outline: none; }
 .progress .bar { height: 100%; background: var(--teal-strong); border-radius: var(--r-pill); width: 0; transition: width var(--dur-beam) var(--ease); }
 
 /* 세로 탐구 경로 */
+/* 학생: 단계 카드 위 미니 노선 (휴대폰에서만) */
+.mini-route { display: none; }
+@media (max-width: 900px) {
+  .mini-route { display: flex; align-items: center; margin: var(--s-2) 0 var(--s-3); }
+  .mr-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--navy); background: #fff; }
+  .mr-dot.role-direct { border-color: var(--teal-strong); background: var(--teal-strong); }
+  .mr-dot.ahead { opacity: .35; }
+  .mr-dot.cur { width: 18px; height: 18px; box-shadow: 0 0 0 4px var(--teal-line); }
+  .mr-seg { flex: 1; height: 3px; background: var(--line); }
+  .mr-dot.done + .mr-seg { background: var(--navy); }
+  .mr-goal { flex: none; width: 14px; height: 18px; opacity: .45; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 60'%3E%3Cpath d='M24 58C10 40 2 31 2 22a22 22 0 0 1 44 0c0 9-8 18-22 36z' fill='%231E2A5A'/%3E%3Ccircle cx='24' cy='22' r='8' fill='%23fff'/%3E%3C/svg%3E"); }
+}
+
 /* 좁은 화면의 '지금 단계' 막대 (넓은 화면에서는 숨김) */
 .route-toggle { display: none; }
 .route { list-style: none; padding: 0; margin: var(--s-4) 0; }
@@ -471,11 +484,13 @@ main:focus { outline: none; }
   padding: var(--s-3) var(--s-4); border-radius: var(--r-md); margin-bottom: var(--s-4); border: 1px solid;
 }
 .level-banner.role-ai { background: var(--surface-2); border-color: var(--line); }
-.level-banner.role-direct { background: var(--teal-tint); border-color: var(--teal-line); }
+.level-banner.role-direct { background: var(--teal-text); border-color: var(--teal-text); color: #fff; }
+.level-banner.role-direct b, .level-banner.role-direct p { color: #fff; }
+.level-banner.role-direct .g-fill { fill: #fff; }
 .level-banner.role-none { background: var(--surface-2); border-color: var(--line); }
 .banner-glyph { padding-top: 2px; }
 .banner-label { display: block; font-size: .8125rem; font-weight: 800; color: var(--text-muted); }
-.level-banner.role-direct .banner-label { color: var(--teal-text); }
+.level-banner.role-direct .banner-label { color: var(--teal-tint); }
 .level-banner b { color: var(--text); }
 .level-banner p { margin: 2px 0 0; font-size: .9375rem; }
 .task { border-left: 3px solid var(--line); padding: 2px 0 2px var(--s-3); margin-bottom: var(--s-5); }
